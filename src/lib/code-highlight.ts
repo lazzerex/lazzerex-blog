@@ -1,6 +1,7 @@
 import { createHighlighter, type Highlighter } from "shiki";
 
-const THEME = "github-dark-dimmed";
+const LIGHT_THEME = "github-light";
+const DARK_THEME = "github-dark-dimmed";
 
 const BUNDLED_LANGS = [
   "javascript",
@@ -43,7 +44,10 @@ let highlighterPromise: Promise<Highlighter> | null = null;
 
 function getHighlighter(): Promise<Highlighter> {
   if (!highlighterPromise) {
-    highlighterPromise = createHighlighter({ themes: [THEME], langs: BUNDLED_LANGS });
+    highlighterPromise = createHighlighter({
+      themes: [LIGHT_THEME, DARK_THEME],
+      langs: BUNDLED_LANGS
+    });
   }
   return highlighterPromise;
 }
@@ -78,7 +82,14 @@ export async function highlightCode(code: string, rawLanguage: string): Promise<
 
   try {
     const highlighter = await getHighlighter();
-    return highlighter.codeToHtml(code, { lang, theme: THEME });
+    return highlighter.codeToHtml(code, {
+      lang,
+      themes: {
+        light: LIGHT_THEME,
+        dark: DARK_THEME
+      },
+      defaultColor: false
+    });
   } catch {
     return undefined;
   }
