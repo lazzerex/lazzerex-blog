@@ -1,0 +1,52 @@
+---
+import Icon from "../ui/Icon.astro";
+---
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-colophon">
+      <a href="/" class="brand-link" aria-label="Lazzerex home">
+        <span class="brand-mark" aria-hidden="true">LX</span>
+        <span class="brand-name">Lazzerex</span>
+      </a>
+      <p class="footer-note">
+        Engineering notes, hardware dives, and side builds by H. S. N. Binh.
+      </p>
+    </div>
+
+    <div class="footer-links-group">
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="/">Articles</a>
+        <a href="/projects">Projects</a>
+        <a href="/tools">Tools</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+
+      <div class="footer-social" aria-label="External profiles and feed">
+        <a href="/rss.xml" class="footer-social-link">
+          <Icon name="rss" size={15} />
+          <span>RSS</span>
+        </a>
+        <a
+          href="https://github.com/lazzerex"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-social-link"
+        >
+          <Icon name="github" size={15} />
+          <span>GitHub</span>
+        </a>
+        <a
+          href="https://linkedin.com/in/hsnbinh"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-social-link"
+        >
+          <Icon name="linkedin" size={15} />
+          <span>LinkedIn</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
