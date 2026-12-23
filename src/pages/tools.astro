@@ -1,51 +1,65 @@
 ---
-import DesktopShellLayout from "../layouts/DesktopShellLayout.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Icon from "../components/ui/Icon.astro";
 import { tools, GITHUB_USERNAME } from "../data/projects";
 ---
 
-<DesktopShellLayout
+<SiteLayout
   title="Lazzerex | My Tools"
-  description="Small utilities and side tools built by Lazzerex."
+  description="Small utilities and command-line tools built by Lazzerex."
   currentPath="/tools"
 >
-  <section class="content-window">
-    <p class="window-path" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span class="path-muted">→</span>
-      <span>My Tools</span>
+  <header class="page-intro hero-enter" style="--enter-delay: 0ms">
+    <h1>My Tools</h1>
+    <p>
+      Focused CLI utilities, small desktop apps, and side tools built to scratch specific everyday itches.
     </p>
+  </header>
 
-    <ul class="repo-list">
-      {
-        tools.map((tool) => (
-          <li class="repo-item">
-            <a
-              class="repo-item-name"
-              href={`https://github.com/${GITHUB_USERNAME}/${tool.name}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {tool.name}
-            </a>
-            <p class="repo-item-description">{tool.description}</p>
-            {tool.topics && (
-              <ul class="repo-item-topics" aria-label="Topics">
-                {tool.topics.map((topic) => (
-                  <li>{topic}</li>
-                ))}
-              </ul>
-            )}
-            <div class="repo-item-footer">
-              <span class="repo-item-language">
-                <span class="language-dot" style={`background:${tool.language.color}`} />
-                {tool.language.name}
+  <ul class="tool-list hero-enter" style="--enter-delay: 75ms">
+    {
+      tools.map((tool, idx) => (
+        <li class="tool-row">
+          <span class="repo-index" aria-hidden="true">
+            {String(idx + 1).padStart(2, "0")}
+          </span>
+
+          <div class="tool-row-body">
+            <div class="tool-row-top">
+              <h2>
+                <a
+                  href={`https://github.com/${GITHUB_USERNAME}/${tool.name}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>{tool.name}</span>
+                  <Icon name="external" size={15} />
+                </a>
+              </h2>
+              <span class="build-lang">
+                <span class="lang-dot" style={`background:${tool.language.color}`} aria-hidden="true" />
+                <span>{tool.language.name}</span>
               </span>
-              {tool.license && <span>{tool.license} License</span>}
-              {tool.updated && <span>Updated {tool.updated}</span>}
             </div>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-</DesktopShellLayout>
+
+            <p class="repo-description">{tool.description}</p>
+
+            {(tool.topics || tool.license || tool.updated) && (
+              <div class="tool-row-meta">
+                {tool.topics && (
+                  <ul class="tool-topic-list" aria-label="Topics">
+                    {tool.topics.map((topic) => <li>{topic}</li>)}
+                  </ul>
+                )}
+                <div class="tool-facts">
+                  {tool.license && <span>{tool.license} License</span>}
+                  {tool.updated && <span>Updated {tool.updated}</span>}
+                </div>
+              </div>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</SiteLayout>
