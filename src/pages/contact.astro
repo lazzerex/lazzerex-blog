@@ -1,41 +1,108 @@
 ---
-import DesktopShellLayout from "../layouts/DesktopShellLayout.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Icon from "../components/ui/Icon.astro";
+
+const EMAIL = "nambinh236@gmail.com";
 ---
 
-<DesktopShellLayout
+<SiteLayout
   title="Lazzerex | Contact"
-  description="Contact Lazzerex for collaboration, feedback, or technical discussion."
+  description="Contact Lazzerex for technical discussions, article feedback, or collaboration."
   currentPath="/contact"
 >
-  <section class="content-window">
-    <p class="window-path" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span class="path-muted">→</span>
-      <span>Contact</span>
+  <header class="page-intro hero-enter" style="--enter-delay: 0ms">
+    <h1>Contact</h1>
+    <p>
+      Reach out for engineering discussions, project collaboration, or corrections on any article.
     </p>
+  </header>
 
-    <article class="detail-article">
-      <h1>Contact</h1>
-      <p>
-        If you want to discuss engineering topics, project collaboration, or article feedback, use one of the channels below.
+  <ul class="contact-grid hero-enter" style="--enter-delay: 75ms" aria-label="Contact channels">
+    <li class="contact-card contact-card-primary">
+      <div class="contact-card-head">
+        <Icon name="mail" size={20} />
+        <h2>Email</h2>
+      </div>
+      <p class="contact-value">
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
       </p>
+      <div class="contact-actions">
+        <a href={`mailto:${EMAIL}`} class="btn-primary">Send email</a>
+        <button type="button" class="btn-secondary" data-copy-email={EMAIL}>
+          <Icon name="copy" size={15} />
+          <span data-copy-email-label>Copy address</span>
+        </button>
+      </div>
+      <p class="contact-copy-status" data-copy-email-status aria-live="polite"></p>
+    </li>
 
-      <ul class="contact-list" aria-label="Contact channels">
-        <li class="contact-item">
-          <h2>Email</h2>
-          <p>
-            <a href="mailto:nambinh236@gmail.com">nambinh236@gmail.com</a>
-          </p>
-        </li>
-        <li class="contact-item">
-          <h2>GitHub</h2>
-          <p>
-            <a href="https://github.com/lazzerex" target="_blank" rel="noopener noreferrer">
-              github.com/lazzerex
-            </a>
-          </p>
-        </li>
-      </ul>
-    </article>
-  </section>
-</DesktopShellLayout>
+    <li class="contact-card">
+      <div class="contact-card-head">
+        <Icon name="github" size={20} />
+        <h2>GitHub</h2>
+      </div>
+      <p class="contact-desc">Source code for my OS, proxy, CLI utilities, and this blog.</p>
+      <a
+        href="https://github.com/lazzerex"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-action-link"
+      >
+        <span>github.com/lazzerex</span>
+        <Icon name="external" size={14} />
+      </a>
+    </li>
+
+    <li class="contact-card">
+      <div class="contact-card-head">
+        <Icon name="linkedin" size={20} />
+        <h2>LinkedIn</h2>
+      </div>
+      <p class="contact-desc">Professional profile and background.</p>
+      <a
+        href="https://linkedin.com/in/hsnbinh"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-action-link"
+      >
+        <span>linkedin.com/in/hsnbinh</span>
+        <Icon name="external" size={14} />
+      </a>
+    </li>
+
+    <li class="contact-card">
+      <div class="contact-card-head">
+        <Icon name="rss" size={20} />
+        <h2>RSS Feed</h2>
+      </div>
+      <p class="contact-desc">Follow new posts in any feed reader without tracking.</p>
+      <a href="/rss.xml" class="text-action-link">Subscribe via /rss.xml</a>
+    </li>
+  </ul>
+
+  <script is:inline>
+    (() => {
+      const copyBtn = document.querySelector("[data-copy-email]");
+      const labelEl = document.querySelector("[data-copy-email-label]");
+      const statusEl = document.querySelector("[data-copy-email-status]");
+
+      if (!(copyBtn instanceof HTMLButtonElement)) return;
+
+      copyBtn.addEventListener("click", async () => {
+        const address = copyBtn.getAttribute("data-copy-email") || "";
+        if (!address) return;
+
+        try {
+          await navigator.clipboard.writeText(address);
+          if (labelEl) labelEl.textContent = "Copied";
+          if (statusEl) statusEl.textContent = "Email address copied to clipboard.";
+          window.setTimeout(() => {
+            if (labelEl) labelEl.textContent = "Copy address";
+          }, 2000);
+        } catch {
+          if (statusEl) statusEl.textContent = `Copy unavailable. Address: ${address}`;
+        }
+      });
+    })();
+  </script>
+</SiteLayout>
