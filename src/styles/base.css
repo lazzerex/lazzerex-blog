@@ -1,76 +1,41 @@
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html,
+html {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   padding: 0;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.65;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
 }
 
-html {
-  scrollbar-gutter: stable both-edges;
+img,
+picture,
+svg,
+video {
+  max-width: 100%;
 }
 
-body {
-  min-height: 100vh;
-  font-family: var(--font-ui);
-  color: var(--color-text-primary);
-  background: var(--color-bg-page);
-  line-height: 1.5;
-}
-
-.page-loading-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 200;
-  background: var(--color-accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.page-loading-bar.is-active {
-  opacity: 1;
-  transform: scaleX(0.92);
-  transition: transform 1100ms cubic-bezier(0.1, 0.7, 0.4, 1), opacity 200ms ease;
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre)::-webkit-scrollbar {
-  width: var(--scrollbar-size);
-  height: var(--scrollbar-size);
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre)::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre)::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background-clip: padding-box;
-  background-color: var(--scrollbar-thumb);
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre)::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre)::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-}
-
-:where(html, body, .sidebar-nav, .content-panel, .article-table-body, .reader-content pre)::-webkit-scrollbar-corner {
-  background: transparent;
+img {
+  height: auto;
 }
 
 a {
@@ -78,24 +43,71 @@ a {
   text-decoration: none;
 }
 
-a:focus-visible,
-button:focus-visible,
-[tabindex]:focus-visible {
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Base-layer interaction affordances (R-39) */
+:where(
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"])
+) {
+  cursor: pointer;
+}
+
+:where(
+  button:disabled,
+  input:disabled,
+  textarea:disabled,
+  select:disabled,
+  [aria-disabled="true"]
+) {
+  cursor: not-allowed;
+}
+
+/* High-contrast keyboard focus ring across both themes (R-32) */
+:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-.skip-link {
+.sr-only {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
   top: -120px;
   left: var(--space-4);
-  padding: var(--space-2) var(--space-4);
+  z-index: 200;
+  padding: 10px 16px;
   border-radius: var(--radius-sm);
   background: var(--color-accent);
-  color: #08101e;
+  color: var(--color-accent-ink);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   font-weight: 600;
-  z-index: 100;
-  transition: top 140ms ease;
+  transition: top var(--dur-fast) var(--ease-out);
 }
 
 .skip-link:focus {
@@ -103,7 +115,26 @@ button:focus-visible,
 }
 
 ::selection {
-  background: rgba(135, 183, 255, 0.35);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* Shiki dual-theme syntax colors driven by data-theme (R-21, R-34) */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent !important;
+}
+
+:root[data-theme="dark"] .shiki,
+:root[data-theme="dark"] .shiki span {
+  color: var(--shiki-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
