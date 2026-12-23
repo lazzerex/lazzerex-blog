@@ -1,0 +1,85 @@
+---
+import Icon from "../ui/Icon.astro";
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const navLinks = [
+  { label: "Articles", href: "/" },
+  { label: "Projects", href: "/projects" },
+  { label: "Tools", href: "/tools" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" }
+];
+
+const isActive = (href: string) => {
+  if (href === "/") {
+    return currentPath === "/" || currentPath.startsWith("/blog");
+  }
+  return currentPath.startsWith(href);
+};
+---
+
+<div class="drawer-backdrop" data-drawer-backdrop hidden></div>
+
+<aside
+  id="mobile-nav-drawer"
+  class="mobile-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Site navigation"
+  data-mobile-drawer
+  hidden
+>
+  <div class="mobile-drawer-header">
+    <a href="/" class="brand-link" aria-label="Lazzerex home">
+      <span class="brand-mark" aria-hidden="true">LX</span>
+      <span class="brand-name">Lazzerex</span>
+    </a>
+    <button type="button" class="drawer-close" data-menu-close aria-label="Close navigation menu">
+      <Icon name="close" size={20} />
+    </button>
+  </div>
+
+  <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
+    <ul>
+      {
+        navLinks.map((item, idx) => {
+          const active = isActive(item.href);
+          return (
+            <li>
+              <a
+                href={item.href}
+                class:list={["mobile-drawer-link", { "is-active": active }]}
+                aria-current={active ? "page" : undefined}
+              >
+                <span class="mobile-drawer-index" aria-hidden="true">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span>{item.label}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </nav>
+
+  <div class="mobile-drawer-footer">
+    <a href="/rss.xml" class="drawer-utility-link">
+      <Icon name="rss" size={16} />
+      <span>RSS Feed</span>
+    </a>
+    <a href="https://github.com/lazzerex" target="_blank" rel="noopener noreferrer" class="drawer-utility-link">
+      <Icon name="github" size={16} />
+      <span>GitHub</span>
+    </a>
+    <a href="https://linkedin.com/in/hsnbinh" target="_blank" rel="noopener noreferrer" class="drawer-utility-link">
+      <Icon name="linkedin" size={16} />
+      <span>LinkedIn</span>
+    </a>
+  </div>
+</aside>
