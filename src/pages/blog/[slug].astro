@@ -1,7 +1,9 @@
 ---
-import DesktopShellLayout from "../../layouts/DesktopShellLayout.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import Icon from "../../components/ui/Icon.astro";
+import RichText from "../../components/blog/RichText.astro";
 import { getAllPosts, getPostBySlug } from "../../lib/posts";
-import { getTagColor } from "../../lib/tags";
+import { groupBlocksForRender } from "../../lib/content-parser";
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -20,23 +22,14 @@ if (!slug) {
 const post = await getPostBySlug(slug);
 
 if (!post) {
-  throw new Error(`Unable to resolve post for slug \"${slug}\".`);
+  throw new Error(`Unable to resolve post for slug "${slug}".`);
 }
 
 const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
 const ogImage = (() => {
-  if (!post.cover) {
-    return undefined;
-  }
-
-  if (/^https?:\/\//i.test(post.cover)) {
-    return post.cover;
-  }
-
-  if (!Astro.site) {
-    return undefined;
-  }
-
+  if (!post.cover) return undefined;
+  if (/^https?:\/\//i.test(post.cover)) return post.cover;
+  if (!Astro.site) return undefined;
   return new URL(post.cover, Astro.site).toString();
 })();
 
@@ -55,384 +48,669 @@ const relatedPosts = allPosts
   .sort((a, b) => b.sharedTags - a.sharedTags || b.post.date.getTime() - a.post.date.getTime())
   .slice(0, 3)
   .map((entry) => entry.post);
+
+const renderBlocks = groupBlocksForRender(post.blocks);
+const hasToc = post.toc.length > 1;
 ---
 
-<DesktopShellLayout
+<SiteLayout
   title={`Lazzerex | ${post.title}`}
   description={post.summary}
   ogType="article"
   ogImage={ogImage}
   canonicalUrl={canonicalUrl}
   currentPath="/"
-  expand
+  showReadingTools
 >
-  <section class="content-window article-window detail-window">
-    <div class="window-path">
-      <p class="window-path-segments" aria-label="Breadcrumb">
-        <a href="/">Home</a>
-        <span class="path-muted">→</span>
+  <article class="article-shell">
+    <header class="article-header hero-enter" style="--enter-delay: 0ms">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="/">Articles</a>
-        <span class="path-muted">→</span>
-        <span>{post.title}</span>
-      </p>
-    </div>
+        <span aria-hidden="true">/</span>
+        <a href={`/?tag=${encodeURIComponent(post.primaryTag.toLowerCase())}`}>{post.primaryTag}</a>
+      </nav>
 
-    <div class="reader-layout">
-    <article class="reader-article">
-      <header class="reader-header">
-        <h1>{post.title}</h1>
-        <p class="reader-meta">
-          <span>{post.author}</span>
-          <span class="reader-meta-dot" aria-hidden="true">•</span>
-          <time datetime={post.date.toISOString()}>{post.dateLabel}</time>
-          <span class="reader-meta-dot" aria-hidden="true">•</span>
-          <span>{post.readTimeMinutes} min read</span>
-          <span class="reader-meta-dot" aria-hidden="true">•</span>
-          <span><span data-view-count>--</span> views</span>
-        </p>
-        <ul class="reader-tags" aria-label="Post tags">
-          {
-            post.tags.map((tag) => (
-              <li style={`--tag-color:${getTagColor(tag)}`}>{tag}</li>
-            ))
-          }
-        </ul>
-        <p class="reader-summary">{post.summary}</p>
-      </header>
+      <h1>{post.title}</h1>
 
-      <div class="reader-cover-wrap">
-        <img
-          class="reader-cover"
-          src={post.cover}
-          alt={`Cover image for ${post.title}`}
-          width="1200"
-          height="675"
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-        />
+      <p class="article-summary-lead">{post.summary}</p>
+
+      <div class="article-meta-bar">
+        <span>{post.author}</span>
+        <span aria-hidden="true">·</span>
+        <time datetime={post.date.toISOString()}>{post.dateLabel}</time>
+        <span aria-hidden="true">·</span>
+        <span>{post.readTimeMinutes} min read</span>
+        <span aria-hidden="true">·</span>
+        <span><span data-view-count>--</span> views</span>
       </div>
 
-      {
-        post.toc.length > 1 && (
-          <details class="reader-toc">
-            <summary>Contents</summary>
-            <ul>
-              {post.toc.map((entry) => (
-                <li style={`--toc-level: ${Math.min(entry.level, 4)}`}>
-                  <a href={`#${entry.id}`}>{entry.text}</a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )
-      }
-
-      <div class="reader-content">
+      <ul class="article-tag-list" aria-label="Post topics">
         {
-          post.blocks.map((block) => {
-            if (block.type === "heading") {
-              if (block.level === 1 || block.level === 2) {
-                return <h2 id={block.id}>{block.text}</h2>;
+          post.tags.map((tag) => (
+            <li>
+              <a href={`/?tag=${encodeURIComponent(tag.toLowerCase())}`}>{tag}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </header>
+
+    <figure class="article-cover hero-enter" style="--enter-delay: 80ms">
+      <img
+        src={post.cover}
+        alt={`Cover image for ${post.title}`}
+        width="1200"
+        height="675"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </figure>
+
+    <div class:list={["article-body-grid", { "has-toc": hasToc }]}>
+      <div class="article-main-col">
+        {
+          hasToc && (
+            <details class="toc-mobile">
+              <summary>On this page ({post.toc.length} sections)</summary>
+              <ul>
+                {post.toc.map((entry) => (
+                  <li style={`--toc-level: ${Math.min(entry.level, 4)}`}>
+                    <a href={`#${entry.id}`}>{entry.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )
+        }
+
+        <div class="prose">
+          {
+            renderBlocks.map((block) => {
+              if (block.type === "heading") {
+                if (block.level === 1 || block.level === 2) {
+                  return (
+                    <h2 id={block.id} class="prose-heading">
+                      <span class="prose-heading-text">{block.text}</span>
+                      {block.id && (
+                        <a
+                          href={`#${block.id}`}
+                          class="heading-anchor"
+                          data-heading-anchor
+                          aria-label={`Copy link to section ${block.text}`}
+                        >
+                          <span aria-hidden="true">#</span>
+                          <span class="heading-anchor-feedback" data-anchor-feedback aria-live="polite" />
+                        </a>
+                      )}
+                    </h2>
+                  );
+                }
+                if (block.level === 3) {
+                  return (
+                    <h3 id={block.id} class="prose-heading">
+                      <span class="prose-heading-text">{block.text}</span>
+                      {block.id && (
+                        <a
+                          href={`#${block.id}`}
+                          class="heading-anchor"
+                          data-heading-anchor
+                          aria-label={`Copy link to section ${block.text}`}
+                        >
+                          <span aria-hidden="true">#</span>
+                          <span class="heading-anchor-feedback" data-anchor-feedback aria-live="polite" />
+                        </a>
+                      )}
+                    </h3>
+                  );
+                }
+                return <h4 id={block.id}>{block.text}</h4>;
               }
 
-              if (block.level === 3) {
-                return <h3 id={block.id}>{block.text}</h3>;
-              }
-
-              return <h4 id={block.id}>{block.text}</h4>;
-            }
-
-            if (block.type === "paragraph") {
-              return <p>{block.text}</p>;
-            }
-
-            if (block.type === "quote") {
-              return <blockquote>{block.text}</blockquote>;
-            }
-
-            if (block.type === "list-item") {
-              if (block.ordered) {
+              if (block.type === "paragraph") {
                 return (
-                  <ol>
-                    <li>{block.text}</li>
-                  </ol>
+                  <p>
+                    <RichText text={block.text} spans={block.spans} />
+                  </p>
                 );
               }
 
-              return (
-                <ul>
-                  <li>{block.text}</li>
-                </ul>
-              );
-            }
+              if (block.type === "quote") {
+                return (
+                  <blockquote>
+                    <RichText text={block.text} spans={block.spans} />
+                  </blockquote>
+                );
+              }
 
-            if (block.type === "code") {
-              return (
-                <div class="code-block" data-language={block.language || undefined}>
-                  {block.html ? (
-                    <Fragment set:html={block.html} />
-                  ) : (
-                    <pre><code>{block.code}</code></pre>
-                  )}
+              if (block.type === "callout") {
+                return (
+                  <aside class="prose-callout" aria-label="Note">
+                    <p class="prose-callout-label">Note</p>
+                    <p class="prose-callout-body">
+                      <RichText text={block.text} spans={block.spans} />
+                    </p>
+                  </aside>
+                );
+              }
+
+              if (block.type === "list") {
+                if (block.ordered) {
+                  return (
+                    <ol>
+                      {block.items.map((item) => (
+                        <li>
+                          <RichText text={item.text} spans={item.spans} />
+                        </li>
+                      ))}
+                    </ol>
+                  );
+                }
+
+                return (
+                  <ul>
+                    {block.items.map((item) => (
+                      <li>
+                        <RichText text={item.text} spans={item.spans} />
+                      </li>
+                    ))}
+                  </ul>
+                );
+              }
+
+              if (block.type === "code") {
+                const langLabel = block.language ? block.language : "code";
+                return (
+                  <div class="code-frame" data-code-frame>
+                    <div class="code-frame-header">
+                      <span class="code-frame-lang">{langLabel}</span>
+                      <div class="code-frame-actions">
+                        <button
+                          type="button"
+                          class="code-wrap-btn"
+                          data-wrap-code
+                          aria-pressed="false"
+                          aria-label={`Toggle line wrap for ${langLabel} snippet`}
+                        >
+                          Wrap
+                        </button>
+                        <button
+                          type="button"
+                          class="code-copy-btn"
+                          data-copy-code
+                          aria-label={`Copy ${langLabel} snippet`}
+                        >
+                          <span class="copy-icon-default"><Icon name="copy" size={14} /></span>
+                          <span class="copy-icon-done"><Icon name="check" size={14} /></span>
+                          <span data-copy-label>Copy</span>
+                        </button>
+                      </div>
+                    </div>
+                    {block.html ? (
+                      <Fragment set:html={block.html} />
+                    ) : (
+                      <pre><code>{block.code}</code></pre>
+                    )}
+                  </div>
+                );
+              }
+
+              if (block.type === "image") {
+                const imageAlt = block.alt || "Article illustration";
+                return (
+                  <figure class="prose-figure">
+                    <button
+                      type="button"
+                      class="prose-image-trigger"
+                      data-lightbox-trigger
+                      data-lightbox-src={block.src}
+                      data-lightbox-alt={imageAlt}
+                      data-lightbox-caption={block.alt || ""}
+                      aria-label={`Zoom image: ${imageAlt}`}
+                    >
+                      <img
+                        src={block.src}
+                        alt={imageAlt}
+                        width={block.width || 1200}
+                        height={block.height || 675}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </button>
+                    {block.alt && <figcaption>{block.alt}</figcaption>}
+                  </figure>
+                );
+              }
+
+              if (block.type === "divider") {
+                return <hr />;
+              }
+
+              return null;
+            })
+          }
+        </div>
+
+        {
+          post.notionUrl && (
+            <p class="article-source-note">
+              Original source:{" "}
+              <a href={post.notionUrl} target="_blank" rel="noopener noreferrer">
+                Published Notion page
+              </a>
+            </p>
+          )
+        }
+
+        <section class="engagement-section" data-reveal aria-label="Post reactions and comments">
+          <div class="reaction-bar">
+            <div class="reaction-action">
+              <button type="button" class="like-button" data-like-toggle aria-pressed="false">
+                <Icon name="heart" size={17} />
+                <span data-like-label>Like post</span>
+                <span class="like-count-pill" data-like-count>0</span>
+              </button>
+              <button type="button" class="btn-secondary share-link-btn" data-copy-post-link>
+                <span class="copy-icon-default"><Icon name="link" size={16} /></span>
+                <span class="copy-icon-done"><Icon name="check" size={16} /></span>
+                <span data-share-label>Copy link</span>
+              </button>
+              <p class="engagement-status" data-like-status aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="comments-block">
+            <div class="comments-block-head">
+              <h2>Discussion</h2>
+              <p class="engagement-status" data-comments-status aria-live="polite">
+                Loading comments...
+              </p>
+            </div>
+
+            <form class="comment-form" data-comment-form>
+              <div class="form-field">
+                <label for="comment-author" class="field-label">Name (optional)</label>
+                <input
+                  id="comment-author"
+                  name="authorName"
+                  type="text"
+                  maxlength="60"
+                  placeholder="Your name"
+                  data-comment-author
+                />
+              </div>
+
+              <div class="form-field">
+                <div class="field-label-row">
+                  <label for="comment-body" class="field-label">Comment</label>
+                  <span class="char-counter" data-comment-char-count aria-live="polite">0 / 1200</span>
                 </div>
-              );
-            }
+                <textarea
+                  id="comment-body"
+                  name="body"
+                  rows="4"
+                  maxlength="1200"
+                  minlength="3"
+                  placeholder="Share a note, correction, or question..."
+                  required
+                  data-comment-body
+                ></textarea>
+              </div>
 
-            if (block.type === "image") {
-              return (
-                <figure>
-                  <img
-                    src={block.src}
-                    alt={block.alt || "Article image"}
-                    width={block.width}
-                    height={block.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  {block.alt && <figcaption>{block.alt}</figcaption>}
-                </figure>
-              );
-            }
+              <div class="comment-form-footer">
+                <p class="engagement-status" data-comment-compose-status aria-live="polite"></p>
+                <button type="submit" class="btn-primary" data-comment-submit>
+                  Post comment
+                </button>
+              </div>
+            </form>
 
-            if (block.type === "divider") {
-              return <hr />;
-            }
+            <ul class="comment-list" data-comments-list></ul>
+          </div>
+        </section>
 
-            return null;
-          })
+        {
+          (newerPost || olderPost) && (
+            <nav class="adjacent-nav" data-reveal aria-label="Adjacent articles">
+              {olderPost ? (
+                <a class="adjacent-card" href={`/blog/${olderPost.slug}`} data-astro-prefetch>
+                  <span class="adjacent-dir">Older article</span>
+                  <span class="adjacent-title">{olderPost.title}</span>
+                </a>
+              ) : (
+                <div aria-hidden="true" />
+              )}
+              {newerPost && (
+                <a class="adjacent-card adjacent-newer" href={`/blog/${newerPost.slug}`} data-astro-prefetch>
+                  <span class="adjacent-dir">Newer article</span>
+                  <span class="adjacent-title">{newerPost.title}</span>
+                </a>
+              )}
+            </nav>
+          )
+        }
+
+        {
+          relatedPosts.length > 0 && (
+            <section class="related-section" aria-labelledby="related-heading">
+              <h2 id="related-heading">Related Articles</h2>
+              <ul class="related-list">
+                {relatedPosts.map((relatedPost) => (
+                  <li>
+                    <a href={`/blog/${relatedPost.slug}`} data-astro-prefetch>
+                      <span class="related-title">{relatedPost.title}</span>
+                      <span class="related-meta">
+                        {relatedPost.primaryTag} · {relatedPost.dateLabel}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
         }
       </div>
 
       {
-        post.notionUrl && (
-          <p class="reader-source">
-            Source:&nbsp;
-            <a href={post.notionUrl} target="_blank" rel="noopener noreferrer">
-              Published Notion page
-            </a>
-          </p>
-        )
-      }
-
-      {
-        (newerPost || olderPost) && (
-          <nav class="reader-adjacent" aria-label="Post navigation">
-            {olderPost && (
-              <a class="reader-adjacent-link" href={`/blog/${olderPost.slug}`} data-astro-prefetch>
-                <span class="reader-adjacent-label">Older</span>
-                <span class="reader-adjacent-title">{olderPost.title}</span>
-              </a>
-            )}
-            {newerPost && (
-              <a class="reader-adjacent-link reader-adjacent-newer" href={`/blog/${newerPost.slug}`} data-astro-prefetch>
-                <span class="reader-adjacent-label">Newer</span>
-                <span class="reader-adjacent-title">{newerPost.title}</span>
-              </a>
-            )}
-          </nav>
-        )
-      }
-
-      {
-        relatedPosts.length > 0 && (
-          <section class="reader-related" aria-label="Related articles">
-            <h2>Related Articles</h2>
-            <ul>
-              {relatedPosts.map((relatedPost) => (
-                <li>
-                  <a href={`/blog/${relatedPost.slug}`} data-astro-prefetch>
-                    <span class="reader-related-title">{relatedPost.title}</span>
-                    <span class="reader-related-meta">{relatedPost.primaryTag} · {relatedPost.dateLabel}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-
-      <section class="reader-engagement" aria-label="Post engagement">
-        <section class="engagement-reaction-panel" aria-label="Post reactions">
-          <p class="engagement-panel-kicker">This article</p>
-          <h2>Post Reactions</h2>
-          <div class="engagement-like-row">
-            <button type="button" class="engagement-like-button" data-like-toggle aria-pressed="false">
-              Like Post
-            </button>
-            <p class="engagement-like-meta"><span data-like-count>0</span> likes</p>
-          </div>
-          <p class="engagement-like-status" data-like-status aria-live="polite"></p>
-        </section>
-
-        <section class="engagement-compose-panel" aria-label="Write a comment">
-          <p class="engagement-panel-kicker">Join the conversation</p>
-          <h2>Write a Comment</h2>
-          <p class="engagement-compose-note">Share your thought about this article.</p>
-
-          <form class="engagement-comment-form" data-comment-form>
-            <label for="comment-author">Name (optional)</label>
-            <input id="comment-author" name="authorName" type="text" maxlength="60" data-comment-author />
-
-            <label for="comment-body">Comment</label>
-            <textarea
-              id="comment-body"
-              name="body"
-              rows="4"
-              maxlength="1200"
-              minlength="3"
-              required
-              data-comment-body
-            ></textarea>
-
-            <div class="engagement-compose-actions">
-              <p class="engagement-compose-status" data-comment-compose-status aria-live="polite"></p>
-              <button type="submit" class="comment-submit" data-comment-submit>Post Comment</button>
+        hasToc && (
+          <aside class="toc-desktop" aria-label="Table of contents">
+            <div class="toc-desktop-inner">
+              <p class="toc-heading">On this page</p>
+              <ul>
+                {post.toc.map((entry) => (
+                  <li style={`--toc-level: ${Math.min(entry.level, 4)}`}>
+                    <a href={`#${entry.id}`} data-toc-target={entry.id}>
+                      {entry.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </form>
-        </section>
-
-        <section class="engagement-comments engagement-comments-panel" aria-label="Comments">
-          <div class="engagement-comments-header">
-            <h2>Comments</h2>
-            <p class="engagement-comments-status" data-comments-status>Loading comments...</p>
-          </div>
-          <ul class="engagement-comments-list" data-comments-list></ul>
-        </section>
-      </section>
-    </article>
-
-    {
-      post.toc.length > 1 && <div class="reader-toc-rail-slot" aria-hidden="true" data-toc-rail-slot />
-    }
+          </aside>
+        )
+      }
     </div>
-  </section>
+  </article>
 
-  {
-    // Sibling of .content-window, not nested in it — its backdrop-filter would hijack position:fixed.
-    post.toc.length > 1 && (
-      <aside class="reader-toc-rail" aria-label="Table of contents" data-toc-rail>
-        <span class="reader-toc-rail-handle" aria-hidden="true">Contents</span>
-        <div class="reader-toc-rail-panel">
-          <p class="reader-toc-rail-title">On this page</p>
-          <ul>
-            {post.toc.map((entry) => (
-              <li style={`--toc-level: ${Math.min(entry.level, 4)}`}>
-                <a href={`#${entry.id}`} data-toc-target={entry.id}>{entry.text}</a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
-    )
-  }
+  <dialog class="image-lightbox" data-image-lightbox aria-label="Zoomed image preview">
+    <div class="image-lightbox-inner">
+      <button type="button" class="lightbox-close" data-lightbox-close aria-label="Close image preview">
+        <Icon name="close" size={20} />
+      </button>
+      <figure class="lightbox-figure">
+        <img src="" alt="" data-lightbox-img />
+        <figcaption data-lightbox-caption hidden></figcaption>
+      </figure>
+    </div>
+  </dialog>
 
   <script is:inline define:vars={{ postSlug: post.slug, postTitle: post.title }}>
     (() => {
-      const runtimeReadyEvent = 'lazzerex:runtime-api-ready';
-      const getRuntimeApi = () => {
-        const candidate = window.lazzerexRuntimeApi;
-        if (candidate && typeof candidate === 'object') {
-          return candidate;
-        }
-
-        return null;
-      };
-
-      const likeButton = document.querySelector('[data-like-toggle]');
-      const viewCountValue = document.querySelector('[data-view-count]');
-      const likeCountValue = document.querySelector('[data-like-count]');
-      const likeStatus = document.querySelector('[data-like-status]');
-      const commentsStatus = document.querySelector('[data-comments-status]');
-      const composeStatus = document.querySelector('[data-comment-compose-status]');
-      const commentsList = document.querySelector('[data-comments-list]');
-      const commentForm = document.querySelector('[data-comment-form]');
-      const commentAuthorInput = commentForm?.querySelector('[data-comment-author]');
-      const commentBodyInput = commentForm?.querySelector('[data-comment-body]');
-      const commentSubmitButton = commentForm?.querySelector('[data-comment-submit]');
-
-      const commentsDateFormatter = new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
+      // Toggle line wrap on code blocks
+      const wrapButtons = Array.from(document.querySelectorAll("[data-wrap-code]"));
+      wrapButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const frame = button.closest("[data-code-frame]");
+          if (!(frame instanceof HTMLElement)) return;
+          const wrapped = frame.classList.toggle("is-wrapped");
+          button.setAttribute("aria-pressed", wrapped ? "true" : "false");
+          button.textContent = wrapped ? "Wrapped" : "Wrap";
+        });
       });
 
-      const setCommentsStatus = (text, isError = false) => {
-        if (!(commentsStatus instanceof HTMLElement)) {
-          return;
-        }
+      // Clickable section anchor links (#) copy deep URL
+      const anchorLinks = Array.from(document.querySelectorAll("[data-heading-anchor]"));
+      anchorLinks.forEach((anchor) => {
+        anchor.addEventListener("click", async () => {
+          const href = anchor.getAttribute("href");
+          const feedbackEl = anchor.querySelector("[data-anchor-feedback]");
+          if (!href) return;
+          try {
+            const fullUrl = new URL(href, window.location.href).toString();
+            await navigator.clipboard.writeText(fullUrl);
+            if (feedbackEl) {
+              feedbackEl.textContent = "Copied";
+              window.setTimeout(() => {
+                feedbackEl.textContent = "";
+              }, 1600);
+            }
+          } catch {
+            // Native hash navigation still updates URL even if clipboard is unavailable
+          }
+        });
+      });
 
-        commentsStatus.textContent = text;
-        commentsStatus.classList.toggle('is-error', isError);
+      // Diagram lightbox (native <dialog>, Escape + backdrop close + focus return)
+      const lightboxDialog = document.querySelector("[data-image-lightbox]");
+      const lightboxImg = document.querySelector("[data-lightbox-img]");
+      const lightboxCaption = document.querySelector("[data-lightbox-caption]");
+      const lightboxClose = document.querySelector("[data-lightbox-close]");
+      const lightboxTriggers = Array.from(document.querySelectorAll("[data-lightbox-trigger]"));
+      let lastLightboxTrigger = null;
+
+      const closeLightbox = () => {
+        if (!(lightboxDialog instanceof HTMLDialogElement) || !lightboxDialog.open) return;
+        lightboxDialog.close();
+        if (lastLightboxTrigger instanceof HTMLElement) {
+          lastLightboxTrigger.focus();
+        }
       };
 
-      const setLikeStatus = (text, isError = false) => {
-        if (!(likeStatus instanceof HTMLElement)) {
-          return;
-        }
+      lightboxTriggers.forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          if (!(lightboxDialog instanceof HTMLDialogElement) || !(lightboxImg instanceof HTMLImageElement)) {
+            return;
+          }
+          const src = trigger.getAttribute("data-lightbox-src") || "";
+          const alt = trigger.getAttribute("data-lightbox-alt") || "";
+          const caption = trigger.getAttribute("data-lightbox-caption") || "";
+          if (!src) return;
 
-        likeStatus.textContent = text;
-        likeStatus.classList.toggle('is-error', isError);
+          lastLightboxTrigger = trigger;
+          lightboxImg.src = src;
+          lightboxImg.alt = alt;
+          if (lightboxCaption instanceof HTMLElement) {
+            lightboxCaption.textContent = caption;
+            lightboxCaption.hidden = !caption;
+          }
+          lightboxDialog.showModal();
+          if (lightboxClose instanceof HTMLButtonElement) {
+            lightboxClose.focus();
+          }
+        });
+      });
+
+      lightboxClose?.addEventListener("click", closeLightbox);
+      lightboxDialog?.addEventListener("click", (event) => {
+        if (event.target === lightboxDialog) {
+          closeLightbox();
+        }
+      });
+      lightboxDialog?.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeLightbox();
+      });
+
+      // Copy code block snippets
+      const copyButtons = Array.from(document.querySelectorAll("[data-copy-code]"));
+      copyButtons.forEach((button) => {
+        button.addEventListener("click", async () => {
+          const frame = button.closest("[data-code-frame]");
+          const codeEl = frame?.querySelector("pre code");
+          const labelEl = button.querySelector("[data-copy-label]");
+          const rawCode = codeEl?.textContent || "";
+          if (!rawCode) return;
+
+          try {
+            await navigator.clipboard.writeText(rawCode);
+            if (labelEl) labelEl.textContent = "Copied";
+            button.classList.add("is-copied");
+            window.setTimeout(() => {
+              if (labelEl) labelEl.textContent = "Copy";
+              button.classList.remove("is-copied");
+            }, 1800);
+          } catch {
+            if (labelEl) labelEl.textContent = "Failed";
+            window.setTimeout(() => {
+              if (labelEl) labelEl.textContent = "Copy";
+            }, 1800);
+          }
+        });
+      });
+
+      // Copy post permalink
+      const shareBtn = document.querySelector("[data-copy-post-link]");
+      const shareLabel = document.querySelector("[data-share-label]");
+      if (shareBtn instanceof HTMLButtonElement) {
+        shareBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            shareBtn.classList.add("is-copied");
+            if (shareLabel) shareLabel.textContent = "Link copied";
+            window.setTimeout(() => {
+              shareBtn.classList.remove("is-copied");
+              if (shareLabel) shareLabel.textContent = "Copy link";
+            }, 1800);
+          } catch {
+            if (shareLabel) shareLabel.textContent = "Copy unavailable";
+            window.setTimeout(() => {
+              if (shareLabel) shareLabel.textContent = "Copy link";
+            }, 1800);
+          }
+        });
+      }
+
+      // Live comment character counter
+      const charCountEl = document.querySelector("[data-comment-char-count]");
+      const commentBodyCounterInput = document.querySelector("[data-comment-body]");
+      if (charCountEl instanceof HTMLElement && commentBodyCounterInput instanceof HTMLTextAreaElement) {
+        const updateCharCount = () => {
+          charCountEl.textContent = `${commentBodyCounterInput.value.length} / 1200`;
+        };
+        commentBodyCounterInput.addEventListener("input", updateCharCount);
+        updateCharCount();
+      }
+
+      // Auto-close mobile TOC disclosure after jumping to a section
+      const mobileToc = document.querySelector(".toc-mobile");
+      if (mobileToc instanceof HTMLDetailsElement) {
+        mobileToc.addEventListener("click", (event) => {
+          const target = event.target;
+          if (target instanceof Element && target.closest("a[href^='#']")) {
+            mobileToc.open = false;
+          }
+        });
+      }
+
+      // Desktop TOC scroll-spy
+      const tocLinks = Array.from(document.querySelectorAll("[data-toc-target]"));
+      if (tocLinks.length > 0 && "IntersectionObserver" in window) {
+        const linkById = new Map(tocLinks.map((link) => [link.getAttribute("data-toc-target"), link]));
+        const headings = Array.from(document.querySelectorAll(".prose :is(h2, h3, h4)[id]")).filter(
+          (heading) => linkById.has(heading.id)
+        );
+
+        const setActive = (id) => {
+          tocLinks.forEach((link) => {
+            const active = link.getAttribute("data-toc-target") === id;
+            link.classList.toggle("is-active-section", active);
+            if (active) {
+              link.setAttribute("aria-current", "true");
+            } else {
+              link.removeAttribute("aria-current");
+            }
+          });
+        };
+
+        if (headings.length > 0) {
+          const visibleIds = new Set();
+          const observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  visibleIds.add(entry.target.id);
+                } else {
+                  visibleIds.delete(entry.target.id);
+                }
+              });
+
+              const firstVisible = headings.find((h) => visibleIds.has(h.id));
+              if (firstVisible) {
+                setActive(firstVisible.id);
+              }
+            },
+            { rootMargin: "-72px 0px -68% 0px", threshold: 0 }
+          );
+
+          headings.forEach((heading) => observer.observe(heading));
+          setActive(headings[0].id);
+        }
+      }
+
+      // Go runtime API integration (views, likes, comments)
+      const runtimeReadyEvent = "lazzerex:runtime-api-ready";
+      const getRuntimeApi = () => {
+        const candidate = window.lazzerexRuntimeApi;
+        return candidate && typeof candidate === "object" ? candidate : null;
       };
 
-      const setComposeStatus = (text, isError = false) => {
-        if (!(composeStatus instanceof HTMLElement)) {
-          return;
-        }
+      const likeButton = document.querySelector("[data-like-toggle]");
+      const likeLabel = document.querySelector("[data-like-label]");
+      const viewCountValue = document.querySelector("[data-view-count]");
+      const likeCountValue = document.querySelector("[data-like-count]");
+      const likeStatus = document.querySelector("[data-like-status]");
+      const commentsStatus = document.querySelector("[data-comments-status]");
+      const composeStatus = document.querySelector("[data-comment-compose-status]");
+      const commentsList = document.querySelector("[data-comments-list]");
+      const commentForm = document.querySelector("[data-comment-form]");
+      const commentAuthorInput = commentForm?.querySelector("[data-comment-author]");
+      const commentBodyInput = commentForm?.querySelector("[data-comment-body]");
+      const commentSubmitButton = commentForm?.querySelector("[data-comment-submit]");
 
-        composeStatus.textContent = text;
-        composeStatus.classList.toggle('is-error', isError);
+      const commentsDateFormatter = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+
+      const setStatus = (el, text, isError = false) => {
+        if (!(el instanceof HTMLElement)) return;
+        el.textContent = text;
+        el.classList.toggle("is-error", isError);
       };
 
       const setEngagementPendingState = () => {
-        if (likeButton instanceof HTMLButtonElement) {
-          likeButton.disabled = true;
-        }
-
-        if (commentSubmitButton instanceof HTMLButtonElement) {
-          commentSubmitButton.disabled = true;
-        }
-
-        setLikeStatus('Connecting to engagement service...');
-        setCommentsStatus('Connecting to comments service...');
-        setComposeStatus('Connecting to comment service...');
+        if (likeButton instanceof HTMLButtonElement) likeButton.disabled = true;
+        if (commentSubmitButton instanceof HTMLButtonElement) commentSubmitButton.disabled = true;
+        setStatus(likeStatus, "Connecting to engagement service...");
+        setStatus(commentsStatus, "Loading comments...");
       };
 
       const setEngagementReadyState = () => {
-        if (likeButton instanceof HTMLButtonElement) {
-          likeButton.disabled = false;
-        }
-
-        if (commentSubmitButton instanceof HTMLButtonElement) {
-          commentSubmitButton.disabled = false;
-        }
-
-        setLikeStatus('');
-        setComposeStatus('');
+        if (likeButton instanceof HTMLButtonElement) likeButton.disabled = false;
+        if (commentSubmitButton instanceof HTMLButtonElement) commentSubmitButton.disabled = false;
+        setStatus(likeStatus, "");
       };
 
-      const visitorTokenStorageKey = 'lazzerex:visitor-token';
+      const visitorTokenStorageKey = "lazzerex:visitor-token";
       const getVisitorToken = () => {
         const generateToken = () => {
-          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-            return window.crypto.randomUUID().replace(/-/g, '');
+          if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            return window.crypto.randomUUID().replace(/-/g, "");
           }
-
-          if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          if (window.crypto && typeof window.crypto.getRandomValues === "function") {
             const bytes = new Uint8Array(16);
             window.crypto.getRandomValues(bytes);
-            return Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+            return Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
           }
-
           return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 18)}`;
         };
 
         try {
-          const storedToken = String(localStorage.getItem(visitorTokenStorageKey) || '').trim();
+          const storedToken = String(localStorage.getItem(visitorTokenStorageKey) || "").trim();
           if (/^[a-zA-Z0-9_-]{16,128}$/.test(storedToken)) {
             return storedToken;
           }
-
           const token = generateToken();
           localStorage.setItem(visitorTokenStorageKey, token);
           return token;
@@ -442,7 +720,6 @@ const relatedPosts = allPosts
       };
 
       const visitorToken = getVisitorToken();
-
       let reactionCount = 0;
       let isLiked = false;
       let visibleCommentCount = 0;
@@ -450,86 +727,76 @@ const relatedPosts = allPosts
       let recoverySyncHandle = 0;
 
       const updateViewCountUI = (count) => {
-        if (!(viewCountValue instanceof HTMLElement)) {
-          return;
-        }
-
-        const normalizedCount = Number(count);
-        if (!Number.isFinite(normalizedCount) || normalizedCount < 0) {
-          viewCountValue.textContent = '--';
-          return;
-        }
-
-        viewCountValue.textContent = String(Math.floor(normalizedCount));
+        if (!(viewCountValue instanceof HTMLElement)) return;
+        const normalized = Number(count);
+        viewCountValue.textContent =
+          Number.isFinite(normalized) && normalized >= 0 ? String(Math.floor(normalized)) : "--";
       };
 
-      const updateLikeUI = () => {
-        if (!(likeButton instanceof HTMLButtonElement)) {
-          return;
+      const updateLikeUI = (pop = false) => {
+        if (!(likeButton instanceof HTMLButtonElement)) return;
+        likeButton.setAttribute("aria-pressed", isLiked ? "true" : "false");
+        likeButton.classList.toggle("is-active", isLiked);
+        if (likeLabel instanceof HTMLElement) {
+          likeLabel.textContent = isLiked ? "Liked" : "Like post";
         }
-
-        likeButton.setAttribute('aria-pressed', isLiked ? 'true' : 'false');
-        likeButton.textContent = isLiked ? 'Liked Post' : 'Like Post';
-        likeButton.classList.toggle('is-active', isLiked);
-
         if (likeCountValue instanceof HTMLElement) {
           likeCountValue.textContent = String(Math.max(0, reactionCount));
+        }
+        if (pop) {
+          likeButton.classList.remove("is-popping");
+          void likeButton.offsetWidth;
+          likeButton.classList.add("is-popping");
         }
       };
 
       const updateCommentCountStatus = () => {
         if (visibleCommentCount === 0) {
-          setCommentsStatus('No comments yet. Be the first one to add your thoughts.');
+          setStatus(commentsStatus, "No comments yet. Add the first note above.");
           return;
         }
-
-        setCommentsStatus(`${visibleCommentCount} comment${visibleCommentCount === 1 ? '' : 's'}`);
+        setStatus(commentsStatus, `${visibleCommentCount} comment${visibleCommentCount === 1 ? "" : "s"}`);
       };
 
       const formatCommentDate = (isoLike) => {
-        const parsedDate = new Date(String(isoLike || ''));
-        if (Number.isNaN(parsedDate.getTime())) {
-          return '';
-        }
-
-        return commentsDateFormatter.format(parsedDate);
+        const parsed = new Date(String(isoLike || ""));
+        return Number.isNaN(parsed.getTime()) ? "" : commentsDateFormatter.format(parsed);
       };
 
       const renderCommentItem = (comment) => {
-        const listItem = document.createElement('li');
-        listItem.className = 'engagement-comment-item';
+        const li = document.createElement("li");
+        li.className = "comment-item";
 
-        const header = document.createElement('p');
-        header.className = 'engagement-comment-header';
+        const header = document.createElement("p");
+        header.className = "comment-item-meta";
 
-        const name = document.createElement('strong');
-        name.textContent = String(comment?.authorName || 'Anonymous');
-        header.appendChild(name);
+        const author = document.createElement("strong");
+        author.textContent = String(comment?.authorName || "Anonymous");
+        header.appendChild(author);
 
         const dateText = formatCommentDate(comment?.createdAt);
         if (dateText) {
-          const separator = document.createElement('span');
-          separator.textContent = ' • ';
-          header.appendChild(separator);
+          const sep = document.createElement("span");
+          sep.textContent = " · ";
+          header.appendChild(sep);
 
-          const date = document.createElement('span');
-          date.textContent = dateText;
-          header.appendChild(date);
+          const dateSpan = document.createElement("span");
+          dateSpan.textContent = dateText;
+          header.appendChild(dateSpan);
         }
 
-        const body = document.createElement('p');
-        body.className = 'engagement-comment-body';
-        body.textContent = String(comment?.body || '').trim();
+        const body = document.createElement("p");
+        body.className = "comment-item-body";
+        body.textContent = String(comment?.body || "").trim();
 
-        listItem.appendChild(header);
-        listItem.appendChild(body);
-
-        return listItem;
+        li.appendChild(header);
+        li.appendChild(body);
+        return li;
       };
 
       const loadReactionState = async () => {
         const runtimeApi = getRuntimeApi();
-        if (!runtimeApi || typeof runtimeApi.getReactions !== 'function') {
+        if (!runtimeApi || typeof runtimeApi.getReactions !== "function") {
           updateLikeUI();
           return false;
         }
@@ -540,25 +807,22 @@ const relatedPosts = allPosts
         });
         if (!response) {
           updateLikeUI();
-          setLikeStatus('Engagement service is waking up. Retrying shortly...', true);
+          setStatus(likeStatus, "Engagement service is waking up. Retrying shortly...", true);
           return false;
         }
 
         reactionCount = Number(response.count || 0);
         isLiked = Boolean(response.liked);
         updateLikeUI();
-        setLikeStatus('');
+        setStatus(likeStatus, "");
         return true;
       };
 
       const loadComments = async () => {
-        if (!(commentsList instanceof HTMLElement)) {
-          return false;
-        }
-
+        if (!(commentsList instanceof HTMLElement)) return false;
         const runtimeApi = getRuntimeApi();
-        if (!runtimeApi || typeof runtimeApi.getComments !== 'function') {
-          setCommentsStatus('Comments are currently unavailable.', true);
+        if (!runtimeApi || typeof runtimeApi.getComments !== "function") {
+          setStatus(commentsStatus, "Comments service is unavailable right now.", true);
           return false;
         }
 
@@ -567,80 +831,57 @@ const relatedPosts = allPosts
           retries: 2,
           timeoutMs: 4200
         });
-
         if (!response || !Array.isArray(response.comments)) {
-          setCommentsStatus('Comments service is waking up. Retrying shortly...', true);
+          setStatus(commentsStatus, "Comments service is waking up. Retrying shortly...", true);
           return false;
         }
 
-        const commentsFragment = document.createDocumentFragment();
+        const fragment = document.createDocumentFragment();
         visibleCommentCount = response.comments.length;
         response.comments.forEach((comment) => {
-          const commentItem = renderCommentItem(comment);
-          if (commentItem) {
-            commentsFragment.appendChild(commentItem);
-          }
+          fragment.appendChild(renderCommentItem(comment));
         });
 
-        commentsList.innerHTML = '';
-        commentsList.appendChild(commentsFragment);
+        commentsList.innerHTML = "";
+        commentsList.appendChild(fragment);
         updateCommentCountStatus();
         return true;
       };
 
       const loadViewCount = async () => {
         const runtimeApi = getRuntimeApi();
-        if (!runtimeApi) {
-          return false;
+        if (!runtimeApi || typeof runtimeApi.getViews !== "function") return false;
+        const currentViewState = await runtimeApi.getViews(postSlug, {
+          retries: 2,
+          timeoutMs: 3600
+        });
+        if (currentViewState) {
+          updateViewCountUI(currentViewState.count);
+          return true;
         }
-
-        if (typeof runtimeApi.getViews === 'function') {
-          const currentViewState = await runtimeApi.getViews(postSlug, {
-            retries: 2,
-            timeoutMs: 3600
-          });
-
-          if (currentViewState) {
-            updateViewCountUI(currentViewState.count);
-            return true;
-          }
-        }
-
         return false;
       };
 
       const syncViewCounter = async () => {
-        const initialViewReadSucceeded = await loadViewCount();
-
+        const initialOk = await loadViewCount();
         const runtimeApi = getRuntimeApi();
-        if (!runtimeApi || typeof runtimeApi.incrementView !== 'function') {
-          return initialViewReadSucceeded;
-        }
-
-        if (hasViewIncrementRequestBeenSent) {
-          return initialViewReadSucceeded;
+        if (!runtimeApi || typeof runtimeApi.incrementView !== "function" || hasViewIncrementRequestBeenSent) {
+          return initialOk;
         }
 
         hasViewIncrementRequestBeenSent = true;
-
-        const incrementedViewState = await runtimeApi.incrementView(postSlug, {
-          timeoutMs: 4200
-        });
-
-        if (incrementedViewState) {
-          updateViewCountUI(incrementedViewState.count);
+        const incremented = await runtimeApi.incrementView(postSlug, { timeoutMs: 4200 });
+        if (incremented) {
+          updateViewCountUI(incremented.count);
           return true;
         }
 
-        const fallbackViewReadSucceeded = await loadViewCount();
-        return initialViewReadSucceeded || fallbackViewReadSucceeded;
+        const fallbackOk = await loadViewCount();
+        return initialOk || fallbackOk;
       };
 
       const scheduleRecoverySync = (delayMs = 6500) => {
-        if (recoverySyncHandle !== 0) {
-          return;
-        }
-
+        if (recoverySyncHandle !== 0) return;
         recoverySyncHandle = window.setTimeout(() => {
           recoverySyncHandle = 0;
           void loadViewCount();
@@ -651,16 +892,15 @@ const relatedPosts = allPosts
 
       if (likeButton instanceof HTMLButtonElement) {
         updateLikeUI();
-
-        likeButton.addEventListener('click', async () => {
+        likeButton.addEventListener("click", async () => {
           const runtimeApi = getRuntimeApi();
-          if (!runtimeApi || typeof runtimeApi.toggleReaction !== 'function') {
-            setLikeStatus('Post reactions are currently unavailable.', true);
+          if (!runtimeApi || typeof runtimeApi.toggleReaction !== "function") {
+            setStatus(likeStatus, "Reactions are unavailable right now.", true);
             return;
           }
 
           likeButton.disabled = true;
-          setLikeStatus('Updating post reaction...');
+          setStatus(likeStatus, "Saving...");
 
           const response = await runtimeApi.toggleReaction(postSlug, visitorToken, {
             postTitle,
@@ -670,28 +910,19 @@ const relatedPosts = allPosts
           if (response) {
             reactionCount = Number(response.count || 0);
             isLiked = Boolean(response.liked);
-            updateLikeUI();
-            setLikeStatus('');
+            updateLikeUI(isLiked);
+            setStatus(likeStatus, "");
 
-            if (typeof runtimeApi.track === 'function') {
+            if (typeof runtimeApi.track === "function") {
               runtimeApi.track(
-                {
-                  slug: postSlug,
-                  event: isLiked ? 'like' : 'unlike',
-                  metadata: {
-                    source: 'detail_page'
-                  }
-                },
-                {
-                  retries: 0,
-                  timeoutMs: 1200
-                }
+                { slug: postSlug, event: isLiked ? "like" : "unlike", metadata: { source: "detail_page" } },
+                { retries: 0, timeoutMs: 1200 }
               );
             }
           } else {
-            const reloadedReaction = await loadReactionState();
-            if (!reloadedReaction) {
-              setLikeStatus('Unable to update post reaction right now.', true);
+            const reloaded = await loadReactionState();
+            if (!reloaded) {
+              setStatus(likeStatus, "Unable to update reaction right now.", true);
               scheduleRecoverySync();
             }
           }
@@ -705,42 +936,40 @@ const relatedPosts = allPosts
         commentBodyInput instanceof HTMLTextAreaElement &&
         commentSubmitButton instanceof HTMLButtonElement
       ) {
-        commentForm.addEventListener('submit', async (event) => {
+        commentForm.addEventListener("submit", async (event) => {
           event.preventDefault();
 
           const commentBody = commentBodyInput.value.trim();
           if (commentBody.length < 3) {
-            setComposeStatus('Comment must be at least 3 characters.', true);
+            setStatus(composeStatus, "Comment must be at least 3 characters.", true);
             return;
           }
 
           const runtimeApi = getRuntimeApi();
-          if (!runtimeApi || typeof runtimeApi.postComment !== 'function') {
-            setComposeStatus('Comments are currently unavailable.', true);
+          if (!runtimeApi || typeof runtimeApi.postComment !== "function") {
+            setStatus(composeStatus, "Comment service is unavailable right now.", true);
             return;
           }
 
           commentSubmitButton.disabled = true;
-          setComposeStatus('Posting your comment...');
+          setStatus(composeStatus, "Posting comment...");
 
           const response = await runtimeApi.postComment(
             {
               slug: postSlug,
-              authorName: commentAuthorInput instanceof HTMLInputElement ? commentAuthorInput.value : '',
+              authorName: commentAuthorInput instanceof HTMLInputElement ? commentAuthorInput.value : "",
               body: commentBody,
               postTitle
             },
-            {
-              timeoutMs: 2800
-            }
+            { timeoutMs: 2800 }
           );
 
           if (!response || !response.comment) {
-            const reloadedComments = await loadComments();
-            if (reloadedComments) {
-              setComposeStatus('Comment service reconnected. Please check the comments list.', false);
+            const reloaded = await loadComments();
+            if (reloaded) {
+              setStatus(composeStatus, "Reconnected. Check the discussion list below.");
             } else {
-              setComposeStatus('Unable to post comment right now.', true);
+              setStatus(composeStatus, "Unable to post comment right now. Please try again shortly.", true);
               scheduleRecoverySync();
             }
             commentSubmitButton.disabled = false;
@@ -748,30 +977,19 @@ const relatedPosts = allPosts
           }
 
           if (commentsList instanceof HTMLElement) {
-            const newCommentItem = renderCommentItem(response.comment);
-            if (newCommentItem) {
-              commentsList.prepend(newCommentItem);
-            }
+            commentsList.prepend(renderCommentItem(response.comment));
           }
 
           visibleCommentCount += 1;
           updateCommentCountStatus();
-          commentBodyInput.value = '';
-          setComposeStatus('Comment posted.', false);
+          commentBodyInput.value = "";
+          commentBodyInput.dispatchEvent(new Event("input"));
+          setStatus(composeStatus, "Comment posted.");
 
-          if (typeof runtimeApi.track === 'function') {
+          if (typeof runtimeApi.track === "function") {
             runtimeApi.track(
-              {
-                slug: postSlug,
-                event: 'comment_submit',
-                metadata: {
-                  source: 'detail_page'
-                }
-              },
-              {
-                retries: 0,
-                timeoutMs: 1200
-              }
+              { slug: postSlug, event: "comment_submit", metadata: { source: "detail_page" } },
+              { retries: 0, timeoutMs: 1200 }
             );
           }
 
@@ -783,17 +1001,13 @@ const relatedPosts = allPosts
 
       const runtimeWaitHandle = window.setTimeout(() => {
         if (!getRuntimeApi()) {
-          setLikeStatus('Post reactions are currently unavailable.', true);
-          setCommentsStatus('Comments are currently unavailable.', true);
-          setComposeStatus('Comment service is currently unavailable.', true);
+          setStatus(likeStatus, "Reactions are unavailable right now.", true);
+          setStatus(commentsStatus, "Comments are unavailable right now.", true);
         }
       }, 5000);
 
       const initializeEngagement = () => {
-        if (!getRuntimeApi()) {
-          return;
-        }
-
+        if (!getRuntimeApi()) return;
         window.clearTimeout(runtimeWaitHandle);
         setEngagementReadyState();
 
@@ -803,26 +1017,16 @@ const relatedPosts = allPosts
             loadReactionState(),
             loadComments()
           ]);
-
           if (!viewsReady || !reactionReady || !commentsReady) {
             scheduleRecoverySync();
           }
         };
 
         const runtimeApi = getRuntimeApi();
-        if (runtimeApi && typeof runtimeApi.track === 'function') {
+        if (runtimeApi && typeof runtimeApi.track === "function") {
           runtimeApi.track(
-            {
-              slug: postSlug,
-              event: 'open_detail',
-              metadata: {
-                source: 'detail_page'
-              }
-            },
-            {
-              retries: 1,
-              timeoutMs: 2000
-            }
+            { slug: postSlug, event: "open_detail", metadata: { source: "detail_page" } },
+            { retries: 1, timeoutMs: 2000 }
           );
         }
 
@@ -836,67 +1040,4 @@ const relatedPosts = allPosts
       }
     })();
   </script>
-
-  <script>
-    // Fixed rail measures its right offset off the slot's reserved grid column.
-    const tocRail = document.querySelector<HTMLElement>("[data-toc-rail]");
-    const tocRailSlot = document.querySelector<HTMLElement>("[data-toc-rail-slot]");
-
-    if (tocRail && tocRailSlot) {
-      const positionRail = () => {
-        if (tocRailSlot.offsetParent === null) {
-          tocRail.classList.remove("is-positioned");
-          return;
-        }
-
-        const slotRect = tocRailSlot.getBoundingClientRect();
-        const rightOffset = window.innerWidth - slotRect.right;
-        tocRail.style.right = `${Math.round(rightOffset)}px`;
-        tocRail.classList.add("is-positioned");
-      };
-
-      positionRail();
-      window.addEventListener("resize", positionRail);
-    }
-
-    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-target]"));
-
-    if (tocLinks.length > 0) {
-      const linkByTargetId = new Map(tocLinks.map((link) => [link.getAttribute("data-toc-target"), link]));
-      const headings = Array.from(document.querySelectorAll<HTMLElement>(".reader-content :is(h2, h3, h4)[id]")).filter(
-        (heading) => linkByTargetId.has(heading.id)
-      );
-
-      const setActiveLink = (id: string | null) => {
-        for (const link of tocLinks) {
-          link.classList.toggle("is-active-section", link.getAttribute("data-toc-target") === id);
-        }
-      };
-
-      if (headings.length > 0 && "IntersectionObserver" in window) {
-        const visibleIds = new Set<string>();
-
-        const observer = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) {
-                visibleIds.add(entry.target.id);
-              } else {
-                visibleIds.delete(entry.target.id);
-              }
-            }
-
-            const firstVisible = headings.find((heading) => visibleIds.has(heading.id));
-            if (firstVisible) {
-              setActiveLink(firstVisible.id);
-            }
-          },
-          { rootMargin: "0px 0px -70% 0px", threshold: 0 }
-        );
-
-        headings.forEach((heading) => observer.observe(heading));
-        setActiveLink(headings[0].id);
-      }
-    }
-  </script>
-</DesktopShellLayout>
+</SiteLayout>
