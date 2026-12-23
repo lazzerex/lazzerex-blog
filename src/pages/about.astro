@@ -1,47 +1,50 @@
 ---
-import DesktopShellLayout from "../layouts/DesktopShellLayout.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
-<DesktopShellLayout
+<SiteLayout
   title="Lazzerex | About"
-  description="About Lazzerex and the mission behind this blog."
+  description="About Lazzerex, what I build, and how this blog is put together."
   currentPath="/about"
 >
-  <section class="content-window">
-    <p class="window-path" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span class="path-muted">→</span>
-      <span>About</span>
+  <header class="page-intro hero-enter" style="--enter-delay: 0ms">
+    <h1>About</h1>
+    <p>
+      I am H. S. N. Binh, a university student writing and building under the handle Lazzerex.
     </p>
+  </header>
 
-    <article class="detail-article">
-      <h1>About Lazzerex</h1>
+  <div class="about-grid hero-enter" style="--enter-delay: 75ms">
+    <section class="about-narrative" aria-label="Background">
       <p>
-        I am a university student exploring technology, science, music, and gaming through practical learning and focused writing.
-        This blog is where I document ideas, projects, and discoveries in a way that remains useful over time.
+        This blog is a running notebook of things I take apart, build, or spend late nights reading about. Most posts live around systems programming, operating systems, hardware history, and web architecture, with occasional detours into physics, music theory, manga, and games.
       </p>
       <p>
-        The long-term goal is to keep this space fast, readable, and independent, with static-first delivery and a clean engineering stack.
+        Writing forces me to verify how something actually works rather than stopping at a surface summary. Keeping everything on an independent static-first site makes those notes fast to read and easy to maintain over time.
       </p>
+      <div class="about-links">
+        <a href="/" class="btn-primary">Read articles</a>
+        <a href="/contact" class="btn-secondary">Get in touch</a>
+      </div>
+    </section>
 
-      <ul class="meta-grid" aria-label="Profile highlights">
-        <li>
-          <p class="meta-label">Primary Focus</p>
-          <p class="meta-value">Software Engineering and Systems</p>
-        </li>
-        <li>
-          <p class="meta-label">Secondary Focus</p>
-          <p class="meta-value">Science Concepts and Technical Writing</p>
-        </li>
-        <li>
-          <p class="meta-label">Current Platform</p>
-          <p class="meta-value">Astro + Notion + Go (in migration)</p>
-        </li>
-        <li>
-          <p class="meta-label">Publishing Style</p>
-          <p class="meta-value">Concise, practical, and long-term maintainable</p>
-        </li>
-      </ul>
-    </article>
-  </section>
-</DesktopShellLayout>
+    <dl class="spec-sheet" aria-label="Platform and focus details">
+      <div class="spec-row">
+        <dt>Primary Focus</dt>
+        <dd>Backend engineering, operating systems, and network tools</dd>
+      </div>
+      <div class="spec-row">
+        <dt>Also Writing About</dt>
+        <dd>Physics, game architecture, leitmotif analysis, and manga</dd>
+      </div>
+      <div class="spec-row">
+        <dt>Publishing Stack</dt>
+        <dd>Astro 5 static pages, Notion CMS, Sharp WebP pipeline, and Shiki</dd>
+      </div>
+      <div class="spec-row">
+        <dt>Runtime Backend</dt>
+        <dd>Go 1.22 API with SQLite / Neon Postgres for views, likes, and comments</dd>
+      </div>
+    </dl>
+  </div>
+</SiteLayout>
