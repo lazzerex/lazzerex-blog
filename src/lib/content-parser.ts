@@ -1,3 +1,17 @@
+export interface RichTextSpan {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  code?: boolean;
+  strikethrough?: boolean;
+  href?: string;
+}
+
+export interface RenderListItem {
+  text: string;
+  spans?: RichTextSpan[];
+}
+
 export type RichContentBlock =
   | {
       type: "heading";
@@ -8,15 +22,23 @@ export type RichContentBlock =
   | {
       type: "paragraph";
       text: string;
+      spans?: RichTextSpan[];
     }
   | {
       type: "list-item";
       text: string;
+      spans?: RichTextSpan[];
       ordered: boolean;
     }
   | {
       type: "quote";
       text: string;
+      spans?: RichTextSpan[];
+    }
+  | {
+      type: "callout";
+      text: string;
+      spans?: RichTextSpan[];
     }
   | {
       type: "code";
@@ -191,4 +213,37 @@ export class MarkdownContentParser implements RichContentParser<string> {
   parse(input: string): RichContentBlock[] {
     return parseMarkdownBlocks(input);
   }
+}
+
+export type RenderContentBlock =
+  | Exclude<RichContentBlock, { type: "list-item" }>
+  | {
+      type: "list";
+      ordered: boolean;
+      items: RenderListItem[];
+    };
+
+export function groupBlocksForRender(blocks: RichContentBlock[]): RenderContentBlock[] {
+  const grouped: RenderContentBlock[] = [];
+
+  for (const block of blocks) {
+    if (block.type === "list-item") {
+      const previous = grouped[grouped.length - 1];
+      const item: RenderListItem = { text: block.text, spans: block.spans };
+      if (previous && previous.type === "list" && previous.ordered === block.ordered) {
+        previous.items.push(item);
+      } else {
+        grouped.push({
+          type: "list",
+          ordered: block.ordered,
+          items: [item]
+        });
+      }
+      continue;
+    }
+
+    grouped.push(block);
+  }
+
+  return grouped;
 }
