@@ -1,458 +1,746 @@
 ---
-import DesktopShellLayout from "../layouts/DesktopShellLayout.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Icon from "../components/ui/Icon.astro";
 import { getExplorerPosts } from "../lib/posts";
-import { getTagColor } from "../lib/tags";
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Code2,
-  Atom,
-  Music2,
-  BrainCircuit,
-  Gamepad2,
-  BookOpen,
-  SquareTerminal,
-  MonitorCog,
-  Cpu,
-  Sigma,
-  ShieldAlert,
-  Network,
-  Sparkles,
-  Palette
-} from 'lucide-astro';
+import { projects, tools, GITHUB_USERNAME } from "../data/projects";
 
-const TAG_ICONS: Record<string, typeof FileText> = {
-  Programming: Code2,
-  Physics: Atom,
-  Music: Music2,
-  "Artificial Intelligence": BrainCircuit,
-  Gaming: Gamepad2,
-  NES: Gamepad2,
-  Manga: BookOpen,
-  Linux: SquareTerminal,
-  "Operating System": MonitorCog,
-  Hardware: Cpu,
-  Math: Sigma,
-  "Cyber Security": ShieldAlert,
-  "System Architecture": Network,
-  Surrealism: Palette,
-  Technology: Sparkles
-};
-
-const getTagIcon = (tag: string) => TAG_ICONS[tag] ?? FileText;
-
-const postSummaries = await getExplorerPosts();
+const posts = await getExplorerPosts();
+const featuredPost = posts[0];
+const allSlugs = posts.map((post) => post.slug);
 const PAGE_SIZE = 8;
-const pageCount = Math.max(1, Math.ceil(postSummaries.length / PAGE_SIZE));
+const INITIAL_VISIBLE_TOPICS = 7;
+const totalBuilds = projects.length + tools.length;
+const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric"
+});
+const latestDateShort = featuredPost ? shortDateFormatter.format(featuredPost.date) : "";
+
+// Real tag counts computed from published Notion posts
+const tagCountMap = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.tags) {
+    tagCountMap.set(tag, (tagCountMap.get(tag) ?? 0) + 1);
+  }
+}
+
+const tagEntries = Array.from(tagCountMap.entries()).sort((a, b) => {
+  if (b[1] !== a[1]) return b[1] - a[1];
+  return a[0].localeCompare(b[0]);
+});
+
+const extraTopicCount = Math.max(0, tagEntries.length - INITIAL_VISIBLE_TOPICS);
+
+const selectedBuilds = projects.filter((project) =>
+  ["rustrial-os", "aegis", "android-homelab"].includes(project.name)
+);
+const leadBuild = selectedBuilds[0] ?? projects[0];
+const sideBuilds = selectedBuilds.slice(1, 3);
 ---
 
-<DesktopShellLayout
+<SiteLayout
   title="Lazzerex | Articles"
-  description="Lazzerex article explorer for technology, science, music, and gaming topics."
+  description="Technical notes and builds on systems, software, science, music, and gaming by H. S. N. Binh."
   currentPath="/"
 >
-  <section class="content-window article-window has-hover-preview">
-    <p class="window-path" aria-label="Breadcrumb">
-      <span>Home</span>
-      <span class="path-muted">→</span>
-      <span>Articles</span>
-    </p>
-
-    <div class="article-table" role="table" aria-label="Article listing">
-      <div class="article-table-header" role="row">
-        <span role="columnheader">NAME</span>
-        <span class="col-category" role="columnheader">CATEGORY</span>
-        <span role="columnheader">DATE</span>
-      </div>
-
-      <ul class="article-table-body" data-page-size={PAGE_SIZE}>
-        {
-          postSummaries.map((post, index) => {
-            const Icon = getTagIcon(post.primaryTag);
-            return (
-              <li
-                class="article-row"
-                role="row"
-                style={`--row-accent:${getTagColor(post.primaryTag)}`}
-                data-row-index={index}
-                data-post-slug={post.slug}
-                data-preview-title={post.title}
-                data-preview-cover={post.cover}
-                data-preview-summary={post.summary}
-                data-preview-tags={post.tags.join(", ")}
-                data-preview-color={getTagColor(post.primaryTag)}
-                data-preview-date={post.dateLabel}
-                data-preview-author={post.author}
-              >
-                <a class="article-name" href={`/blog/${post.slug}`} role="cell" data-astro-prefetch>
-                  <Icon size={16} strokeWidth={1.5} color="var(--row-accent)" />
-                  <span class="article-title">{post.title}</span>
-                </a>
-                <span class="article-category" role="cell">
-                  <span class="category-dot language-dot" style={`background:${getTagColor(post.primaryTag)}`} />
-                  {post.primaryTag}
-                </span>
-                <span class="article-date" role="cell">{post.dateLabel}</span>
-              </li>
-            );
-          })
-        }
-      </ul>
-
-      {
-        pageCount > 1 && (
-          <nav class="pagination-dots" aria-label="Article pagination">
-            <div class="pagination-controls">
-              <button
-                type="button"
-                class="page-arrow"
-                data-page-prev
-                aria-label="Go to previous page"
-              >
-                <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+  <section class="home-masthead" aria-label="Introduction and latest article">
+    <div class="masthead-intro hero-enter" style="--enter-delay: 0ms">
+      <div class="masthead-top">
+        <h1>Notes from the workbench</h1>
+        <p class="masthead-copy">
+          I write about operating systems, hardware architecture, software engineering, physics, music, and games as I build and study them.
+        </p>
+        <div class="masthead-actions">
+          <a href="/projects" class="btn-primary">Browse projects</a>
+          {
+            allSlugs.length > 0 && (
+              <button type="button" class="btn-secondary random-btn" data-random-post>
+                <Icon name="shuffle" size={16} />
+                <span>Random read</span>
               </button>
-              <div class="page-dot-group" role="tablist" aria-label="Page selector">
-                {
-                  Array.from({ length: pageCount }, (_, index) => (
-                    <button
-                      type="button"
-                      class={`page-dot ${index === 0 ? "active" : ""}`}
-                      data-page-dot={index}
-                      aria-label={`Go to article page ${index + 1}`}
-                      aria-current={index === 0 ? "page" : undefined}
-                    ></button>
-                  ))
-                }
-              </div>
-              <button
-                type="button"
-                class="page-arrow"
-                data-page-next
-                aria-label="Go to next page"
-              >
-                <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-            <span class="page-indicator" data-page-indicator>
-              Page 1 of {pageCount}
-            </span>
-          </nav>
-        )
-      }
-    </div>
-
-    <aside class="article-hover-preview" data-article-preview aria-hidden="true">
-      <div class="article-hover-preview-media">
-        <img src="/images/folder-bg.jpg" alt="" loading="lazy" data-preview-image />
-        <div class="article-hover-preview-spinner" data-preview-spinner aria-hidden="true">
-          <span class="spinner-ring" aria-hidden="true"></span>
+            )
+          }
         </div>
       </div>
-      <div class="article-hover-preview-content">
-        <p class="article-hover-preview-label">Quick Preview</p>
-        <h2 class="article-hover-preview-title" data-preview-title>Hover an article</h2>
-        <p class="article-hover-preview-meta">
-          <span data-preview-date></span>
-          <span class="meta-separator" aria-hidden="true">|</span>
-          <span data-preview-author></span>
-        </p>
-        <p class="article-hover-preview-summary" data-preview-summary></p>
-        <p class="article-hover-preview-tags" data-preview-tags></p>
-      </div>
-    </aside>
+
+      <dl class="masthead-ledger" aria-label="Blog overview">
+        <div class="ledger-item">
+          <dt>Articles</dt>
+          <dd>{posts.length}</dd>
+        </div>
+        <div class="ledger-item">
+          <dt>Builds</dt>
+          <dd>{totalBuilds}</dd>
+        </div>
+        {
+          latestDateShort && (
+            <div class="ledger-item">
+              <dt>Latest entry</dt>
+              <dd>{latestDateShort}</dd>
+            </div>
+          )
+        }
+      </dl>
+    </div>
+
+    {
+      featuredPost && (
+        <article class="lead-story hero-enter" style="--enter-delay: 90ms">
+          <a href={`/blog/${featuredPost.slug}`} class="lead-story-media" data-astro-prefetch>
+            <img
+              src={featuredPost.cover}
+              alt={`Cover image for ${featuredPost.title}`}
+              width="1200"
+              height="675"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </a>
+          <div class="lead-story-body">
+            <div class="lead-story-meta">
+              <span class="meta-label-accent">Latest</span>
+              <span aria-hidden="true">/</span>
+              <span>{featuredPost.primaryTag}</span>
+              <span aria-hidden="true">/</span>
+              <time datetime={featuredPost.date.toISOString()}>{featuredPost.dateLabel}</time>
+              <span aria-hidden="true">/</span>
+              <span>{featuredPost.readTimeMinutes} min read</span>
+            </div>
+            <h2 class="lead-story-title">
+              <a href={`/blog/${featuredPost.slug}`} data-astro-prefetch>
+                {featuredPost.title}
+              </a>
+            </h2>
+            <p class="lead-story-summary">{featuredPost.summary}</p>
+            <a href={`/blog/${featuredPost.slug}`} class="text-action-link" data-astro-prefetch>
+              Read article
+            </a>
+          </div>
+        </article>
+      )
+    }
   </section>
 
-  <script is:inline>
+  <section class="archive-section" id="archive" aria-labelledby="archive-heading">
+    <div class="archive-header">
+      <div class="archive-title-row">
+        <h2 id="archive-heading">All Articles</h2>
+        <p class="section-count" data-result-count aria-live="polite">
+          Showing 1-{Math.min(PAGE_SIZE, posts.length)} of {posts.length} articles
+        </p>
+      </div>
+
+      <div class="archive-toolbar">
+        <div class="archive-search-wrap">
+          <label for="article-search" class="field-label">Search articles</label>
+          <div class="search-input-box">
+            <span class="search-icon"><Icon name="search" size={16} /></span>
+            <input
+              id="article-search"
+              type="search"
+              placeholder="Title, topic, or keyword..."
+              autocomplete="off"
+              data-article-search
+            />
+            <kbd class="search-kbd" aria-hidden="true" data-search-kbd>/</kbd>
+            <button
+              type="button"
+              class="search-clear-btn"
+              data-clear-search
+              aria-label="Clear search"
+              hidden
+            >
+              <Icon name="close" size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div class="archive-sort-wrap">
+          <label for="article-sort" class="field-label">Sort by</label>
+          <div class="sort-select-box">
+            <select id="article-sort" class="sort-select" data-article-sort>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="quick">Quickest read</option>
+            </select>
+            <span class="sort-select-icon" aria-hidden="true">
+              <Icon name="chevron-down" size={15} />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topic-filter-bar" role="group" aria-label="Filter articles by topic" data-topic-bar>
+        <button type="button" class="topic-chip is-active" data-topic-filter="" aria-pressed="true">
+          <span>All</span>
+          <span class="topic-count">{posts.length}</span>
+        </button>
+        {
+          tagEntries.map(([tag, count], idx) => (
+            <button
+              type="button"
+              class:list={["topic-chip", { "is-extra-topic": idx >= INITIAL_VISIBLE_TOPICS }]}
+              data-topic-filter={tag.toLowerCase()}
+              data-extra-topic={idx >= INITIAL_VISIBLE_TOPICS ? "true" : undefined}
+              aria-pressed="false"
+              hidden={idx >= INITIAL_VISIBLE_TOPICS}
+            >
+              <span>{tag}</span>
+              <span class="topic-count">{count}</span>
+            </button>
+          ))
+        }
+        {
+          extraTopicCount > 0 && (
+            <button
+              type="button"
+              class="topic-chip topic-more-btn"
+              data-toggle-topics
+              aria-expanded="false"
+            >
+              +{extraTopicCount} more topics
+            </button>
+          )
+        }
+      </div>
+    </div>
+
+    {
+      posts.length === 0 ? (
+        <div class="state-box">
+          <h3>No articles published yet</h3>
+          <p>Published posts from Notion will appear here after the next build.</p>
+        </div>
+      ) : (
+        <>
+          <ol class="article-list" data-article-list data-page-size={PAGE_SIZE}>
+            {
+              posts.map((post, index) => (
+                <li
+                  class="article-entry"
+                  data-article-entry
+                  data-post-slug={post.slug}
+                  data-date-ms={post.date.getTime()}
+                  data-read-time={post.readTimeMinutes}
+                  data-tags={post.tags.map((tag) => tag.toLowerCase()).join("|")}
+                  data-search={`${post.title} ${post.summary} ${post.tags.join(" ")}`.toLowerCase()}
+                  hidden={index >= PAGE_SIZE}
+                >
+                  <span class="article-index" data-entry-number aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <div class="article-entry-main">
+                    <div class="article-entry-meta">
+                      <span class="article-entry-tag">{post.primaryTag}</span>
+                      <span aria-hidden="true">·</span>
+                      <time datetime={post.date.toISOString()}>{post.dateLabel}</time>
+                      <span aria-hidden="true">·</span>
+                      <span>{post.readTimeMinutes} min read</span>
+                    </div>
+
+                    <h3 class="article-entry-title">
+                      <a href={`/blog/${post.slug}`} data-astro-prefetch>
+                        {post.title}
+                      </a>
+                    </h3>
+
+                    <p class="article-entry-summary">{post.summary}</p>
+                  </div>
+
+                  <a
+                    href={`/blog/${post.slug}`}
+                    class="article-entry-thumb"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    data-astro-prefetch
+                  >
+                    <img
+                      src={post.cover}
+                      alt=""
+                      width="320"
+                      height="180"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+
+          <nav class="pagination-bar" aria-label="Article pagination" data-pagination-bar>
+            <button type="button" class="pagination-btn" data-page-prev disabled>
+              <Icon name="chevron-left" size={16} />
+              <span>Previous</span>
+            </button>
+
+            <div class="pagination-pages" data-pagination-pages></div>
+
+            <button type="button" class="pagination-btn" data-page-next>
+              <span>Next</span>
+              <Icon name="chevron-right" size={16} />
+            </button>
+          </nav>
+
+          <div class="state-box" data-empty-state hidden>
+            <h3>No matching articles</h3>
+            <p data-empty-message>No articles match the current search and topic filter.</p>
+            <button type="button" class="btn-secondary" data-reset-filters>
+              Reset filters
+            </button>
+          </div>
+        </>
+      )
+    }
+  </section>
+
+  {
+    leadBuild && (
+      <section class="workbench-strip" data-reveal aria-labelledby="workbench-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="workbench-heading">Selected Builds</h2>
+            <p class="section-subcopy">Systems experiments and tools from my GitHub repositories.</p>
+          </div>
+          <a href="/projects" class="text-action-link">View all projects</a>
+        </div>
+
+        <div class="workbench-grid">
+          <article class="build-card build-card-lead">
+            <div class="build-card-main">
+              <div class="build-card-top">
+                <span class="build-lang">
+                  <span class="lang-dot" style={`background:${leadBuild.language.color}`} aria-hidden="true" />
+                  <span>{leadBuild.language.name}</span>
+                </span>
+                {leadBuild.stars !== undefined && (
+                  <span class="build-stars">
+                    <Icon name="star" size={14} />
+                    <span>{leadBuild.stars}</span>
+                  </span>
+                )}
+              </div>
+              <h3>
+                <a
+                  href={`https://github.com/${GITHUB_USERNAME}/${leadBuild.name}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="card-stretch-link"
+                >
+                  <span>{leadBuild.name}</span>
+                  <Icon name="external" size={15} />
+                </a>
+              </h3>
+              <p>{leadBuild.description}</p>
+            </div>
+            <p class="build-card-cta" aria-hidden="true">
+              github.com/{GITHUB_USERNAME}/{leadBuild.name}
+            </p>
+          </article>
+
+          <div class="workbench-side">
+            {
+              sideBuilds.map((build) => (
+                <article class="build-card">
+                  <div class="build-card-top">
+                    <span class="build-lang">
+                      <span class="lang-dot" style={`background:${build.language.color}`} aria-hidden="true" />
+                      <span>{build.language.name}</span>
+                    </span>
+                    {build.stars !== undefined && (
+                      <span class="build-stars">
+                        <Icon name="star" size={14} />
+                        <span>{build.stars}</span>
+                      </span>
+                    )}
+                  </div>
+                  <h3>
+                    <a
+                      href={`https://github.com/${GITHUB_USERNAME}/${build.name}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="card-stretch-link"
+                    >
+                      <span>{build.name}</span>
+                      <Icon name="external" size={14} />
+                    </a>
+                  </h3>
+                  <p>{build.description}</p>
+                </article>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <script is:inline define:vars={{ allSlugs, extraTopicCount }}>
     (() => {
-      const tableBody = document.querySelector('.article-table-body');
-      const dots = Array.from(document.querySelectorAll('.page-dot'));
-      const previewHost = document.querySelector('.has-hover-preview');
-      const previewCard = document.querySelector('[data-article-preview]');
-      const previewImage = document.querySelector('[data-preview-image]');
-      const previewSpinner = document.querySelector('[data-preview-spinner]');
-      const previewTitle = previewCard?.querySelector('[data-preview-title]');
-      const previewDate = previewCard?.querySelector('[data-preview-date]');
-      const previewAuthor = previewCard?.querySelector('[data-preview-author]');
-      const previewSummary = previewCard?.querySelector('[data-preview-summary]');
-      const previewTags = previewCard?.querySelector('[data-preview-tags]');
-      const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      const prevButton = document.querySelector('[data-page-prev]');
-      const nextButton = document.querySelector('[data-page-next]');
-      const pageIndicator = document.querySelector('[data-page-indicator]');
+      const searchInput = document.querySelector("[data-article-search]");
+      const searchKbd = document.querySelector("[data-search-kbd]");
+      const clearSearchBtn = document.querySelector("[data-clear-search]");
+      const sortSelect = document.querySelector("[data-article-sort]");
+      const topicButtons = Array.from(document.querySelectorAll("[data-topic-filter]"));
+      const extraTopicButtons = Array.from(document.querySelectorAll("[data-extra-topic]"));
+      const toggleTopicsBtn = document.querySelector("[data-toggle-topics]");
+      const listEl = document.querySelector("[data-article-list]");
+      const entries = Array.from(document.querySelectorAll("[data-article-entry]"));
+      const countEl = document.querySelector("[data-result-count]");
+      const paginationBar = document.querySelector("[data-pagination-bar]");
+      const paginationPages = document.querySelector("[data-pagination-pages]");
+      const prevBtn = document.querySelector("[data-page-prev]");
+      const nextBtn = document.querySelector("[data-page-next]");
+      const emptyBox = document.querySelector("[data-empty-state]");
+      const emptyMessage = document.querySelector("[data-empty-message]");
+      const resetButton = document.querySelector("[data-reset-filters]");
+      const randomButton = document.querySelector("[data-random-post]");
+      const archiveHeading = document.getElementById("archive-heading");
       const runtimeApi = window.lazzerexRuntimeApi;
 
-      if (!tableBody) {
-        return;
-      }
+      const pageSize = Number(listEl?.getAttribute("data-page-size")) || 8;
+      let activeTopic = "";
+      let queryText = "";
+      let sortMode = "newest";
+      let currentPage = 1;
+      let topicsExpanded = false;
 
-      const rows = Array.from(tableBody.querySelectorAll('.article-row'));
-      const pageSize = Number(tableBody.getAttribute('data-page-size')) || rows.length;
-      const totalPages = Math.ceil(rows.length / pageSize);
-      let activePreviewRow = null;
-      let previewRequestId = 0;
-      let activePageIndex = 0;
+      const prefersReducedMotion = () =>
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const setPreviewLoading = (isLoading) => {
-        if (!previewCard) {
-          return;
+      const syncSearchAffordances = () => {
+        const hasText = queryText.trim().length > 0;
+        if (clearSearchBtn instanceof HTMLButtonElement) {
+          clearSearchBtn.hidden = !hasText;
         }
-
-        previewCard.classList.toggle('is-image-loading', isLoading);
-        if (previewSpinner instanceof HTMLElement) {
-          previewSpinner.setAttribute('aria-hidden', isLoading ? 'false' : 'true');
+        if (searchKbd instanceof HTMLElement) {
+          searchKbd.hidden = hasText;
         }
       };
 
-      const positionPreview = (row) => {
-        if (!previewCard || !previewHost) {
-          return;
+      const setTopicsExpanded = (expanded) => {
+        topicsExpanded = expanded;
+        extraTopicButtons.forEach((btn) => {
+          btn.hidden = !expanded;
+        });
+        if (toggleTopicsBtn instanceof HTMLButtonElement) {
+          toggleTopicsBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+          toggleTopicsBtn.textContent = expanded ? "Show fewer topics" : `+${extraTopicCount} more topics`;
         }
-
-        const hostRect = previewHost.getBoundingClientRect();
-        const anchorElement = row.querySelector('.article-name') ?? row;
-        const anchorRect = anchorElement.getBoundingClientRect();
-
-        const cardWidth = previewCard.offsetWidth || 340;
-        const cardHeight = previewCard.offsetHeight || 340;
-
-        const anchorRelativeLeft = anchorRect.left - hostRect.left;
-        const anchorInfluencedLeft = anchorRelativeLeft + (anchorRect.width * 0.38);
-        const middleRightBiasLeft = (hostRect.width * 0.5) + 72;
-
-        let left = Math.max(anchorInfluencedLeft, middleRightBiasLeft);
-        let top = anchorRect.top - hostRect.top + (anchorRect.height / 2) - (cardHeight / 2);
-
-        left = Math.min(Math.max(left, 12), hostRect.width - cardWidth - 12);
-        top = Math.min(Math.max(top, 12), hostRect.height - cardHeight - 12);
-
-        previewCard.style.left = `${left}px`;
-        previewCard.style.top = `${top}px`;
       };
 
-      const loadPreviewImage = (cover, title) => {
-        if (!(previewImage instanceof HTMLImageElement)) {
-          return;
-        }
-
-        previewRequestId += 1;
-        const requestId = previewRequestId;
-        const fallbackCover = '/images/folder-bg.jpg';
-        const normalizedCover = cover || fallbackCover;
-
-        setPreviewLoading(true);
-
-        const imageProbe = new Image();
-        imageProbe.decoding = 'async';
-        imageProbe.src = normalizedCover;
-
-        const finishLoad = (resolvedSrc) => {
-          if (requestId !== previewRequestId) {
-            return;
+      const syncUrlParam = () => {
+        try {
+          const url = new URL(window.location.href);
+          if (activeTopic) {
+            url.searchParams.set("tag", activeTopic);
+          } else {
+            url.searchParams.delete("tag");
           }
-
-          previewImage.src = resolvedSrc;
-          previewImage.alt = `Preview cover for ${title}`;
-          setPreviewLoading(false);
-        };
-
-        imageProbe.onload = () => finishLoad(normalizedCover);
-        imageProbe.onerror = () => finishLoad(fallbackCover);
-
-        if (imageProbe.complete && imageProbe.naturalWidth > 0) {
-          finishLoad(normalizedCover);
+          window.history.replaceState({}, "", url.toString());
+        } catch {
+          // ignore history errors
         }
       };
 
-      const hidePreview = () => {
-        if (!previewCard) {
-          return;
-        }
+      const getSortedMatches = () => {
+        const normalizedQuery = queryText.trim().toLowerCase();
+        const matches = entries.filter((entry) => {
+          const entryTags = (entry.getAttribute("data-tags") || "").split("|").filter(Boolean);
+          const haystack = entry.getAttribute("data-search") || "";
+          const matchesTopic = !activeTopic || entryTags.includes(activeTopic);
+          const matchesQuery = !normalizedQuery || haystack.includes(normalizedQuery);
+          return matchesTopic && matchesQuery;
+        });
 
-        previewRequestId += 1;
-        setPreviewLoading(false);
-        previewCard.classList.remove('is-visible');
-        previewCard.setAttribute('aria-hidden', 'true');
-        activePreviewRow = null;
+        matches.sort((a, b) => {
+          const dateA = Number(a.getAttribute("data-date-ms") || 0);
+          const dateB = Number(b.getAttribute("data-date-ms") || 0);
+          if (sortMode === "oldest") return dateA - dateB;
+          if (sortMode === "quick") {
+            const readA = Number(a.getAttribute("data-read-time") || 999);
+            const readB = Number(b.getAttribute("data-read-time") || 999);
+            if (readA !== readB) return readA - readB;
+            return dateB - dateA;
+          }
+          return dateB - dateA;
+        });
+
+        return matches;
       };
 
-      const trackOpenDetail = (slug) => {
-        if (!runtimeApi || typeof runtimeApi.track !== 'function') {
-          return;
-        }
+      const renderArchive = (animateRows = false, scrollToArchive = false) => {
+        const matches = getSortedMatches();
+        const totalMatches = matches.length;
+        const totalPages = Math.max(1, Math.ceil(totalMatches / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
 
-        const normalizedSlug = String(slug || '').trim().toLowerCase();
-        if (!normalizedSlug) {
-          return;
-        }
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = Math.min(startIdx + pageSize, totalMatches);
+        const pageSlice = matches.slice(startIdx, endIdx);
+        const pageSet = new Set(pageSlice);
 
-        runtimeApi.track(
-          {
-            slug: normalizedSlug,
-            event: 'open_detail',
-            metadata: {
-              source: 'article_list'
+        // Keep DOM order aligned with active sort, with current page entries first
+        if (listEl instanceof HTMLElement) {
+          const fragment = document.createDocumentFragment();
+          matches.forEach((entry, matchIdx) => {
+            const numberEl = entry.querySelector("[data-entry-number]");
+            if (numberEl) {
+              numberEl.textContent = String(matchIdx + 1).padStart(2, "0");
             }
-          },
-          {
-            preferBeacon: true,
-            retries: 0,
-            timeoutMs: 1400
-          }
-        );
-      };
-
-      const showPreview = (row) => {
-        if (!previewCard || !previewTitle || !previewDate || !previewAuthor || !previewSummary || !previewTags) {
-          return;
-        }
-
-        const title = row.getAttribute('data-preview-title') || 'Untitled article';
-        const cover = row.getAttribute('data-preview-cover') || '/images/folder-bg.jpg';
-        const summary = row.getAttribute('data-preview-summary') || 'No summary available for this article yet.';
-        const tags = row.getAttribute('data-preview-tags') || 'General';
-        const date = row.getAttribute('data-preview-date') || '';
-        const author = row.getAttribute('data-preview-author') || 'H. S. N. Bình';
-        const tagColor = row.getAttribute('data-preview-color') || '';
-
-        previewTitle.textContent = title;
-        previewDate.textContent = date;
-        previewAuthor.textContent = author;
-        previewSummary.textContent = summary;
-        previewTags.textContent = tags;
-        previewTags.style.setProperty('--preview-tag-color', tagColor);
-
-        loadPreviewImage(cover, title);
-
-        previewCard.classList.add('is-visible');
-        previewCard.setAttribute('aria-hidden', 'false');
-        activePreviewRow = row;
-
-        requestAnimationFrame(() => {
-          positionPreview(row);
-        });
-      };
-
-      rows.forEach((row) => {
-        row.addEventListener('mouseenter', () => {
-          if (!supportsHover) {
-            return;
-          }
-
-          showPreview(row);
-        });
-
-        row.addEventListener('mousemove', () => {
-          if (!supportsHover || !previewCard.classList.contains('is-visible')) {
-            return;
-          }
-
-          positionPreview(row);
-        });
-
-        row.addEventListener('mouseleave', () => {
-          if (!supportsHover) {
-            return;
-          }
-
-          hidePreview();
-        });
-
-        row.addEventListener('focusin', () => {
-          showPreview(row);
-        });
-
-        row.addEventListener('focusout', (event) => {
-          if (row.contains(event.relatedTarget)) {
-            return;
-          }
-
-          hidePreview();
-        });
-      });
-
-      tableBody.addEventListener('click', (event) => {
-        const target = event.target;
-        if (!(target instanceof Element)) {
-          return;
-        }
-
-        const articleLink = target.closest('.article-name[href]');
-        if (!(articleLink instanceof HTMLAnchorElement)) {
-          return;
-        }
-
-        const row = articleLink.closest('.article-row');
-        if (!(row instanceof HTMLElement)) {
-          return;
-        }
-
-        trackOpenDetail(row.getAttribute('data-post-slug'));
-      });
-
-      const renderPage = (targetPage) => {
-        const pageIndex = Math.max(0, Math.min(targetPage, totalPages - 1));
-        activePageIndex = pageIndex;
-
-        rows.forEach((row, rowIndex) => {
-          const isVisible = rowIndex >= pageIndex * pageSize && rowIndex < (pageIndex + 1) * pageSize;
-          row.style.display = isVisible ? '' : 'none';
-          row.setAttribute('aria-hidden', isVisible ? 'false' : 'true');
-
-          if (!isVisible && activePreviewRow === row) {
-            hidePreview();
-          }
-        });
-
-        if (dots.length > 0) {
-          dots.forEach((dot, dotIndex) => {
-            const isActive = dotIndex === pageIndex;
-            dot.classList.toggle('active', isActive);
-
-            if (isActive) {
-              dot.setAttribute('aria-current', 'page');
-            } else {
-              dot.removeAttribute('aria-current');
+            fragment.appendChild(entry);
+          });
+          entries.forEach((entry) => {
+            if (!matches.includes(entry)) {
+              fragment.appendChild(entry);
             }
           });
+          listEl.appendChild(fragment);
         }
 
-        if (pageIndicator instanceof HTMLElement) {
-          pageIndicator.textContent = `Page ${pageIndex + 1} of ${totalPages}`;
+        entries.forEach((entry) => {
+          const visible = pageSet.has(entry);
+          entry.hidden = !visible;
+          entry.classList.remove("is-entering");
+          if (visible && animateRows && !prefersReducedMotion()) {
+            const delayIdx = pageSlice.indexOf(entry);
+            entry.style.setProperty("--row-delay", `${delayIdx * 32}ms`);
+            void entry.offsetWidth;
+            entry.classList.add("is-entering");
+          }
+        });
+
+        if (countEl instanceof HTMLElement) {
+          if (totalMatches === 0) {
+            countEl.textContent = `Showing 0 of ${entries.length} articles`;
+          } else {
+            countEl.textContent = `Showing ${startIdx + 1}-${endIdx} of ${totalMatches} article${totalMatches === 1 ? "" : "s"}`;
+          }
         }
 
-        if (prevButton instanceof HTMLButtonElement) {
-          prevButton.disabled = pageIndex === 0;
+        if (listEl instanceof HTMLElement) {
+          listEl.hidden = totalMatches === 0;
         }
 
-        if (nextButton instanceof HTMLButtonElement) {
-          nextButton.disabled = pageIndex >= totalPages - 1;
+        if (emptyBox instanceof HTMLElement) {
+          emptyBox.hidden = totalMatches > 0;
+        }
+
+        if (emptyMessage instanceof HTMLElement && totalMatches === 0) {
+          const parts = [];
+          if (activeTopic) parts.push(`topic "${activeTopic}"`);
+          if (queryText.trim()) parts.push(`search "${queryText.trim()}"`);
+          emptyMessage.textContent =
+            parts.length > 0
+              ? `No articles matched ${parts.join(" and ")}.`
+              : "No articles match the current filter.";
+        }
+
+        // Render pagination bar
+        if (paginationBar instanceof HTMLElement) {
+          paginationBar.hidden = totalPages <= 1 || totalMatches === 0;
+        }
+
+        if (prevBtn instanceof HTMLButtonElement) {
+          prevBtn.disabled = currentPage <= 1;
+        }
+
+        if (nextBtn instanceof HTMLButtonElement) {
+          nextBtn.disabled = currentPage >= totalPages;
+        }
+
+        if (paginationPages instanceof HTMLElement) {
+          paginationPages.innerHTML = "";
+          for (let page = 1; page <= totalPages; page += 1) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `pagination-page${page === currentPage ? " is-active" : ""}`;
+            btn.textContent = String(page);
+            btn.setAttribute("data-page-num", String(page));
+            btn.setAttribute("aria-label", `Go to page ${page}`);
+            if (page === currentPage) {
+              btn.setAttribute("aria-current", "page");
+            }
+            btn.addEventListener("click", () => {
+              if (page === currentPage) return;
+              currentPage = page;
+              renderArchive(true, true);
+            });
+            paginationPages.appendChild(btn);
+          }
+        }
+
+        if (scrollToArchive && archiveHeading) {
+          archiveHeading.scrollIntoView({
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+            block: "start"
+          });
         }
       };
 
-      tableBody.addEventListener('scroll', () => {
-        if (!activePreviewRow) {
-          return;
+      const setActiveTopic = (topicValue, updateUrl, animateRows = true) => {
+        activeTopic = topicValue;
+        currentPage = 1;
+
+        let selectedIsExtra = false;
+        topicButtons.forEach((btn) => {
+          const isMatch = (btn.getAttribute("data-topic-filter") || "") === activeTopic;
+          btn.classList.toggle("is-active", isMatch);
+          btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+          if (isMatch && btn.hasAttribute("data-extra-topic")) {
+            selectedIsExtra = true;
+          }
+        });
+
+        if (selectedIsExtra && !topicsExpanded) {
+          setTopicsExpanded(true);
         }
 
-        positionPreview(activePreviewRow);
+        if (updateUrl) {
+          syncUrlParam();
+        }
+        renderArchive(animateRows, false);
+      };
+
+      // Initialize from ?tag=... query parameter when linked from article pages
+      try {
+        const initialTag = new URLSearchParams(window.location.search).get("tag");
+        if (initialTag) {
+          const normalizedInitial = initialTag.trim().toLowerCase();
+          const hasMatchingChip = topicButtons.some(
+            (btn) => (btn.getAttribute("data-topic-filter") || "") === normalizedInitial
+          );
+          if (hasMatchingChip) {
+            setActiveTopic(normalizedInitial, false, false);
+          } else {
+            renderArchive(false, false);
+          }
+        } else {
+          renderArchive(false, false);
+        }
+      } catch {
+        renderArchive(false, false);
+      }
+
+      topicButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextTopic = btn.getAttribute("data-topic-filter") || "";
+          setActiveTopic(nextTopic, true, true);
+        });
       });
 
-      if (dots.length > 0) {
-        dots.forEach((dot, index) => {
-          dot.addEventListener('click', () => renderPage(index));
+      toggleTopicsBtn?.addEventListener("click", () => {
+        setTopicsExpanded(!topicsExpanded);
+      });
+
+      if (searchInput instanceof HTMLInputElement) {
+        searchInput.addEventListener("input", () => {
+          queryText = searchInput.value;
+          currentPage = 1;
+          syncSearchAffordances();
+          renderArchive(true, false);
+        });
+
+        searchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            if (searchInput.value) {
+              searchInput.value = "";
+              queryText = "";
+              currentPage = 1;
+              syncSearchAffordances();
+              renderArchive(true, false);
+            } else {
+              searchInput.blur();
+            }
+          }
         });
       }
 
-      if (prevButton instanceof HTMLButtonElement) {
-        prevButton.addEventListener('click', () => renderPage(activePageIndex - 1));
+      clearSearchBtn?.addEventListener("click", () => {
+        if (searchInput instanceof HTMLInputElement) {
+          searchInput.value = "";
+          searchInput.focus();
+        }
+        queryText = "";
+        currentPage = 1;
+        syncSearchAffordances();
+        renderArchive(true, false);
+      });
+
+      if (sortSelect instanceof HTMLSelectElement) {
+        sortSelect.addEventListener("change", () => {
+          sortMode = sortSelect.value;
+          currentPage = 1;
+          renderArchive(true, false);
+        });
       }
 
-      if (nextButton instanceof HTMLButtonElement) {
-        nextButton.addEventListener('click', () => renderPage(activePageIndex + 1));
-      }
+      prevBtn?.addEventListener("click", () => {
+        if (currentPage > 1) {
+          currentPage -= 1;
+          renderArchive(true, true);
+        }
+      });
 
-      renderPage(0);
+      nextBtn?.addEventListener("click", () => {
+        currentPage += 1;
+        renderArchive(true, true);
+      });
+
+      resetButton?.addEventListener("click", () => {
+        queryText = "";
+        sortMode = "newest";
+        currentPage = 1;
+        if (searchInput instanceof HTMLInputElement) {
+          searchInput.value = "";
+        }
+        if (sortSelect instanceof HTMLSelectElement) {
+          sortSelect.value = "newest";
+        }
+        syncSearchAffordances();
+        setActiveTopic("", true, true);
+        if (searchInput instanceof HTMLInputElement) {
+          searchInput.focus();
+        }
+      });
+
+      // Developer-friendly "/" shortcut to focus article search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+        if (searchInput instanceof HTMLInputElement) {
+          event.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      });
+
+      randomButton?.addEventListener("click", () => {
+        if (!Array.isArray(allSlugs) || allSlugs.length === 0) return;
+        const chosen = allSlugs[Math.floor(Math.random() * allSlugs.length)];
+        window.location.assign(`/blog/${chosen}`);
+      });
+
+      listEl?.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const link = target.closest("a[href^='/blog/']");
+        if (!(link instanceof HTMLAnchorElement)) return;
+        const entry = link.closest("[data-post-slug]");
+        const slug = entry?.getAttribute("data-post-slug");
+        if (slug && runtimeApi && typeof runtimeApi.track === "function") {
+          runtimeApi.track(
+            { slug, event: "open_detail", metadata: { source: "article_list" } },
+            { preferBeacon: true, retries: 0, timeoutMs: 1400 }
+          );
+        }
+      });
+
+      syncSearchAffordances();
     })();
   </script>
-</DesktopShellLayout>
+</SiteLayout>
