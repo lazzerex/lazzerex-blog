@@ -1,49 +1,104 @@
 ---
-import DesktopShellLayout from "../layouts/DesktopShellLayout.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Icon from "../components/ui/Icon.astro";
 import { projects, GITHUB_USERNAME } from "../data/projects";
-import { Star } from "lucide-astro";
+
+const flagshipProjects = projects.slice(0, 2);
+const otherProjects = projects.slice(2);
 ---
 
-<DesktopShellLayout
+<SiteLayout
   title="Lazzerex | Projects"
-  description="Software projects built by Lazzerex, from a hobby operating system to a network proxy."
+  description="Software projects built by Lazzerex, from a hobby Rust operating system to a network proxy and Android homelab."
   currentPath="/projects"
 >
-  <section class="content-window">
-    <p class="window-path" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span class="path-muted">→</span>
-      <span>Projects</span>
+  <header class="page-intro hero-enter" style="--enter-delay: 0ms">
+    <h1>Projects</h1>
+    <p>
+      Larger builds across systems programming, networking, and web apps. Every repository lives on GitHub.
     </p>
+  </header>
 
-    <ul class="repo-list">
-      {
-        projects.map((project) => (
-          <li class="repo-item">
-            <a
-              class="repo-item-name"
-              href={`https://github.com/${GITHUB_USERNAME}/${project.name}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {project.name}
-            </a>
-            <p class="repo-item-description">{project.description}</p>
-            <div class="repo-item-footer">
-              <span class="repo-item-language">
-                <span class="language-dot" style={`background:${project.language.color}`} />
-                {project.language.name}
+  <section class="projects-featured hero-enter" style="--enter-delay: 75ms" aria-label="Featured projects">
+    {
+      flagshipProjects.map((project, idx) => (
+        <article class="repo-card repo-card-featured">
+          <div class="repo-card-head">
+            <span class="repo-index" aria-hidden="true">
+              {String(idx + 1).padStart(2, "0")}
+            </span>
+            <div class="repo-card-badges">
+              <span class="build-lang">
+                <span class="lang-dot" style={`background:${project.language.color}`} aria-hidden="true" />
+                <span>{project.language.name}</span>
               </span>
               {project.stars !== undefined && (
-                <span class="repo-item-stars">
-                  <Star size={13} strokeWidth={1.5} />
-                  {project.stars}
+                <span class="build-stars">
+                  <Icon name="star" size={14} />
+                  <span>{project.stars}</span>
                 </span>
               )}
             </div>
+          </div>
+
+          <h2>
+            <a
+              href={`https://github.com/${GITHUB_USERNAME}/${project.name}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="card-stretch-link"
+            >
+              <span>{project.name}</span>
+              <Icon name="external" size={16} />
+            </a>
+          </h2>
+
+          <p class="repo-description">{project.description}</p>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="projects-archive" data-reveal aria-label="More projects">
+    <h2 class="sub-section-heading">More Repositories</h2>
+    <ul class="repo-grid">
+      {
+        otherProjects.map((project, idx) => (
+          <li class="repo-card">
+            <div class="repo-card-head">
+              <span class="repo-index" aria-hidden="true">
+                {String(idx + flagshipProjects.length + 1).padStart(2, "0")}
+              </span>
+              <div class="repo-card-badges">
+                <span class="build-lang">
+                  <span class="lang-dot" style={`background:${project.language.color}`} aria-hidden="true" />
+                  <span>{project.language.name}</span>
+                </span>
+                {project.stars !== undefined && (
+                  <span class="build-stars">
+                    <Icon name="star" size={14} />
+                    <span>{project.stars}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <h3>
+              <a
+                href={`https://github.com/${GITHUB_USERNAME}/${project.name}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="card-stretch-link"
+              >
+                <span>{project.name}</span>
+                <Icon name="external" size={15} />
+              </a>
+            </h3>
+
+            <p class="repo-description">{project.description}</p>
           </li>
         ))
       }
     </ul>
   </section>
-</DesktopShellLayout>
+</SiteLayout>
