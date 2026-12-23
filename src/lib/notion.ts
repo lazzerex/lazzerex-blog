@@ -6,7 +6,7 @@ import type {
   PartialPageObjectResponse,
   RichTextItemResponse
 } from "@notionhq/client/build/src/api-endpoints";
-import type { RichContentBlock } from "./content-parser";
+import type { RichContentBlock, RichTextSpan } from "./content-parser";
 
 export interface NotionPost {
   id: string;
@@ -59,8 +59,48 @@ function extractNotionSharePath(rawUrl: string): string | undefined {
   }
 }
 
+function sanitizeHref(rawHref?: string | null): string | undefined {
+  if (!rawHref) return undefined;
+  const trimmed = rawHref.trim();
+  if (!trimmed) return undefined;
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    /^mailto:/i.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("#")
+  ) {
+    return trimmed;
+  }
+  return undefined;
+}
+
 function richTextToPlainText(richText: RichTextItemResponse[] = []): string {
   return richText.map((item) => item.plain_text ?? "").join("").trim();
+}
+
+function richTextToSpans(richText: RichTextItemResponse[] = []): RichTextSpan[] {
+  const spans: RichTextSpan[] = [];
+
+  for (const item of richText) {
+    const text = item.plain_text ?? "";
+    if (!text) continue;
+
+    const annotations = item.annotations;
+    const rawHref =
+      item.href ?? (item.type === "text" ? item.text?.link?.url : undefined);
+    const href = sanitizeHref(rawHref);
+
+    spans.push({
+      text,
+      ...(annotations?.bold ? { bold: true } : {}),
+      ...(annotations?.italic ? { italic: true } : {}),
+      ...(annotations?.code ? { code: true } : {}),
+      ...(annotations?.strikethrough ? { strikethrough: true } : {}),
+      ...(href ? { href } : {})
+    });
+  }
+
+  return spans;
 }
 
 function getProperty(page: PageObjectResponse, candidates: string[]): unknown {
@@ -344,20 +384,24 @@ function isFullBlock(response: BlockObjectResponse | PartialBlockObjectResponse)
   return response.object === "block" && "type" in response;
 }
 
-function blockTextToParagraph(text: string): RichContentBlock[] {
+function blockTextToParagraph(text: string, spans?: RichTextSpan[]): RichContentBlock[] {
   if (!text) {
     return [];
   }
 
   return [{
     type: "paragraph",
-    text
+    text,
+    ...(spans && spans.length > 0 ? { spans } : {})
   }];
 }
 
 function mapBlockToRichBlocks(block: BlockObjectResponse): RichContentBlock[] {
   if (block.type === "paragraph") {
-    return blockTextToParagraph(richTextToPlainText(block.paragraph.rich_text));
+    return blockTextToParagraph(
+      richTextToPlainText(block.paragraph.rich_text),
+      richTextToSpans(block.paragraph.rich_text)
+    );
   }
 
   if (block.type === "heading_1") {
@@ -377,17 +421,20 @@ function mapBlockToRichBlocks(block: BlockObjectResponse): RichContentBlock[] {
 
   if (block.type === "bulleted_list_item") {
     const text = richTextToPlainText(block.bulleted_list_item.rich_text);
-    return text ? [{ type: "list-item", ordered: false, text }] : [];
+    const spans = richTextToSpans(block.bulleted_list_item.rich_text);
+    return text ? [{ type: "list-item", ordered: false, text, spans }] : [];
   }
 
   if (block.type === "numbered_list_item") {
     const text = richTextToPlainText(block.numbered_list_item.rich_text);
-    return text ? [{ type: "list-item", ordered: true, text }] : [];
+    const spans = richTextToSpans(block.numbered_list_item.rich_text);
+    return text ? [{ type: "list-item", ordered: true, text, spans }] : [];
   }
 
   if (block.type === "quote") {
     const text = richTextToPlainText(block.quote.rich_text);
-    return text ? [{ type: "quote", text }] : [];
+    const spans = richTextToSpans(block.quote.rich_text);
+    return text ? [{ type: "quote", text, spans }] : [];
   }
 
   if (block.type === "code") {
@@ -421,24 +468,36 @@ function mapBlockToRichBlocks(block: BlockObjectResponse): RichContentBlock[] {
   }
 
   if (block.type === "bookmark") {
-    return blockTextToParagraph(block.bookmark.url);
+    const safeUrl = sanitizeHref(block.bookmark.url);
+    return safeUrl
+      ? blockTextToParagraph(safeUrl, [{ text: safeUrl, href: safeUrl }])
+      : blockTextToParagraph(block.bookmark.url);
   }
 
   if (block.type === "embed") {
-    return blockTextToParagraph(block.embed.url);
+    const safeUrl = sanitizeHref(block.embed.url);
+    return safeUrl
+      ? blockTextToParagraph(safeUrl, [{ text: safeUrl, href: safeUrl }])
+      : blockTextToParagraph(block.embed.url);
   }
 
   if (block.type === "callout") {
-    return blockTextToParagraph(richTextToPlainText(block.callout.rich_text));
+    const text = richTextToPlainText(block.callout.rich_text);
+    const spans = richTextToSpans(block.callout.rich_text);
+    return text ? [{ type: "callout", text, spans }] : [];
   }
 
   if (block.type === "to_do") {
     const text = richTextToPlainText(block.to_do.rich_text);
-    return text ? [{ type: "list-item", ordered: false, text }] : [];
+    const spans = richTextToSpans(block.to_do.rich_text);
+    return text ? [{ type: "list-item", ordered: false, text, spans }] : [];
   }
 
   if (block.type === "toggle") {
-    return blockTextToParagraph(richTextToPlainText(block.toggle.rich_text));
+    return blockTextToParagraph(
+      richTextToPlainText(block.toggle.rich_text),
+      richTextToSpans(block.toggle.rich_text)
+    );
   }
 
   if (block.type === "child_page") {
@@ -494,7 +553,7 @@ function contentFromBlocks(blocks: RichContentBlock[]): string {
         return block.text;
       }
 
-      if (block.type === "quote") {
+      if (block.type === "quote" || block.type === "callout") {
         return block.text;
       }
 
