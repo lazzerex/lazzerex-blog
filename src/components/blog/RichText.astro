@@ -1,0 +1,65 @@
+---
+import type { RichTextSpan } from "../../lib/content-parser";
+
+interface Props {
+  text: string;
+  spans?: RichTextSpan[];
+}
+
+const { text, spans } = Astro.props;
+const hasSpans = Array.isArray(spans) && spans.length > 0;
+---
+
+{
+  hasSpans
+    ? spans.map((span) => {
+        const isExternal = Boolean(span.href && /^https?:\/\//i.test(span.href));
+        const classes = [
+          span.bold ? "rt-bold" : "",
+          span.italic ? "rt-italic" : "",
+          span.strikethrough ? "rt-strike" : ""
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        if (span.href) {
+          return (
+            <a
+              href={span.href}
+              class={classes || undefined}
+              target={isExternal ? "_blank" : undefined}
+              rel={isExternal ? "noopener noreferrer" : undefined}
+            >
+              {span.code ? <code>{span.text}</code> : span.text}
+            </a>
+          );
+        }
+
+        if (span.code) {
+          return <code class={classes || undefined}>{span.text}</code>;
+        }
+
+        if (span.bold && span.italic) {
+          return (
+            <strong>
+              <em class={span.strikethrough ? "rt-strike" : undefined}>{span.text}</em>
+            </strong>
+          );
+        }
+
+        if (span.bold) {
+          return <strong class={span.strikethrough ? "rt-strike" : undefined}>{span.text}</strong>;
+        }
+
+        if (span.italic) {
+          return <em class={span.strikethrough ? "rt-strike" : undefined}>{span.text}</em>;
+        }
+
+        if (span.strikethrough) {
+          return <s>{span.text}</s>;
+        }
+
+        return span.text;
+      })
+    : text
+}
