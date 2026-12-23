@@ -14,7 +14,7 @@ interface Props {
 
 const {
   title = "Lazzerex Blog",
-  description = "Lazzerex personal blog about technology, science, music, and gaming.",
+  description = "Technical notes and builds on systems, software, science, music, and gaming by H. S. N. Binh.",
   ogType = "website",
   ogImage,
   canonicalUrl
@@ -48,23 +48,42 @@ const runtimeApiBaseUrl = String(import.meta.env.PUBLIC_GO_API_BASE_URL || "")
 
     <meta name="lazzerex-go-api-base-url" content={runtimeApiBaseUrl} />
 
+    <script is:inline>
+      (() => {
+        const storageKey = "lazzerex:theme";
+        const root = document.documentElement;
+        let resolved = "light";
+
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved === "light" || saved === "dark") {
+            resolved = saved;
+          } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            resolved = "dark";
+          }
+        } catch {
+          if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            resolved = "dark";
+          }
+        }
+
+        root.setAttribute("data-theme", resolved);
+      })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <div class="page-loading-bar" data-page-loading-bar aria-hidden="true"></div>
     <slot />
 
     <script is:inline>
       (() => {
-        const body = document.body;
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const loadingBar = document.querySelector('[data-page-loading-bar]');
         const runtimeApiMeta = document.querySelector('meta[name="lazzerex-go-api-base-url"]');
         const runtimeApiBaseUrl =
           runtimeApiMeta instanceof HTMLMetaElement
@@ -107,6 +126,7 @@ const runtimeApiBaseUrl = String(import.meta.env.PUBLIC_GO_API_BASE_URL || "")
                 return;
               }
             } catch {
+              // fallback to fetch
             }
           }
 
@@ -128,6 +148,7 @@ const runtimeApiBaseUrl = String(import.meta.env.PUBLIC_GO_API_BASE_URL || "")
                 return;
               }
             } catch {
+              // retry when configured
             } finally {
               window.clearTimeout(timeoutHandle);
             }
@@ -181,6 +202,7 @@ const runtimeApiBaseUrl = String(import.meta.env.PUBLIC_GO_API_BASE_URL || "")
                 return null;
               }
             } catch {
+              // retry when configured
             } finally {
               window.clearTimeout(timeoutHandle);
             }
@@ -338,92 +360,6 @@ const runtimeApiBaseUrl = String(import.meta.env.PUBLIC_GO_API_BASE_URL || "")
         };
 
         window.dispatchEvent(new Event("lazzerex:runtime-api-ready"));
-
-        const markReady = () => {
-          body.classList.add("is-ready");
-        };
-
-        if (document.readyState === "complete") {
-          markReady();
-        } else {
-          window.addEventListener("load", markReady, { once: true });
-        }
-
-        let navigating = false;
-
-        document.addEventListener("click", (event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) {
-            return;
-          }
-
-          const anchor = target.closest("a[href]");
-          if (!(anchor instanceof HTMLAnchorElement)) {
-            return;
-          }
-
-          const href = anchor.getAttribute("href");
-          if (!href) {
-            return;
-          }
-
-          if (
-            href.startsWith("#") ||
-            href.startsWith("mailto:") ||
-            href.startsWith("tel:") ||
-            href.startsWith("javascript:")
-          ) {
-            return;
-          }
-
-          if (anchor.target === "_blank" || anchor.hasAttribute("download")) {
-            return;
-          }
-
-          if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-            return;
-          }
-
-          const destination = new URL(href, window.location.href);
-          if (destination.origin !== window.location.origin) {
-            return;
-          }
-
-          const samePath = destination.pathname === window.location.pathname;
-          const sameSearch = destination.search === window.location.search;
-          const sameHash = destination.hash === window.location.hash;
-          if (samePath && sameSearch && sameHash) {
-            return;
-          }
-
-          event.preventDefault();
-
-          if (navigating) {
-            return;
-          }
-
-          navigating = true;
-
-          if (loadingBar instanceof HTMLElement) {
-            loadingBar.classList.add("is-active");
-          }
-
-          if (prefersReducedMotion) {
-            window.location.assign(destination.toString());
-            return;
-          }
-
-          body.classList.add("is-navigating");
-          requestAnimationFrame(() => {
-            window.location.assign(destination.toString());
-          });
-        });
-
-        window.addEventListener("pageshow", () => {
-          navigating = false;
-          body.classList.add("is-ready");
-          body.classList.remove("is-navigating");
-        });
       })();
     </script>
   </body>
