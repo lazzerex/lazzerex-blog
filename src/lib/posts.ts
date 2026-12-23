@@ -145,6 +145,7 @@ function estimateReadTimeMinutes(blocks: RichContentBlock[]): number {
       block.type === "paragraph" ||
       block.type === "heading" ||
       block.type === "quote" ||
+      block.type === "callout" ||
       block.type === "list-item"
     ) {
       return total + block.text.trim().split(/\s+/).filter(Boolean).length;
@@ -194,6 +195,7 @@ export interface ExplorerPost {
   primaryTag: string;
   summary: string;
   cover: string;
+  readTimeMinutes: number;
   notionUrl?: string;
 }
 
@@ -206,7 +208,6 @@ export interface TocEntry {
 export interface ReaderPost extends ExplorerPost {
   content: string;
   blocks: RichContentBlock[];
-  readTimeMinutes: number;
   toc: TocEntry[];
 }
 
