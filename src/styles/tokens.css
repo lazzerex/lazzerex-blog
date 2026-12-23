@@ -1,77 +1,100 @@
 :root {
-  /* Backgrounds */
-  --color-bg-page:            #0b0d12;
-  --color-bg-shell:           #12151d;
-  --color-bg-panel:           #171b24;
-  --color-bg-panel-elevated:  #1d2330;
-  --color-bg-row-hover:       #1a1f2e;
+  color-scheme: light dark;
 
-  /* Borders */
-  --color-border-default:     #2b3345;
-  --color-border-strong:      #3c4860;
-  --color-border-accent:      #87b7ff33;
+  /* Light theme ("Warm Paper") */
+  --color-bg: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #efece5;
+  --color-code-bg: #ffffff;
+  --color-code-header: #f3f0e8;
 
-  /* Text */
-  --color-text-primary:       #e8edf7;
-  --color-text-secondary:     #a8b3c7;
-  --color-text-muted:         #7f8aa1;
+  --color-text: #16181d;
+  --color-text-secondary: #4e5563;
+  --color-text-muted: #59606e;
 
-  /* Accent */
-  --color-accent:             #87b7ff;
-  --color-accent-hover:       #a1c7ff;
-  --color-accent-subtle:      #87b7ff18;
+  --color-accent: #c43e1c;
+  --color-accent-hover: #a43215;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: rgba(196, 62, 28, 0.1);
 
-  /* Semantic */
-  --color-success:            #7bd88f;
-  --color-warning:            #f2c97d;
-  --color-danger:             #ef8b8b;
+  --color-border: #ddd8ce;
+  --color-border-strong: #767168;
 
-  /* macOS Traffic Lights */
-  --color-traffic-red:        #ff5f57;
-  --color-traffic-yellow:     #febc2e;
-  --color-traffic-green:      #28c840;
+  --color-error: #b42318;
+  --color-error-soft: rgba(180, 35, 24, 0.08);
+  --color-success: #136f41;
+  --color-success-soft: rgba(19, 111, 65, 0.1);
 
-  /* Form & Shape */
-  --radius-sm: 6px;
+  /* Elevation */
+  --shadow-lift: 0 8px 24px rgba(22, 24, 29, 0.08);
+  --shadow-header: 0 6px 20px rgba(22, 24, 29, 0.06);
+  --shadow-drawer: -12px 0 36px rgba(22, 24, 29, 0.16);
+  --backdrop-scrim: rgba(22, 24, 29, 0.45);
+
+  /* Typography */
+  --font-display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Consolas", monospace;
+
+  /* Radii (2 deliberate tiers) */
+  --radius-sm: 4px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --border-width: 1px;
 
-  /* Spacing */
+  /* Spacing scale (4px base) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
+  --space-16: 64px;
 
-  /* Optional extra spacing utilities */
-  --space-5: 20px;
+  /* Layout */
+  --container-max: 1120px;
+  --header-height: 64px;
 
-  /* Fonts */
-  --font-ui: "Manrope", "Segoe UI", sans-serif;
-  --font-reader: "IBM Plex Sans", "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", "Consolas", monospace;
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 210ms;
+}
 
-  /* Elevation */
-  --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.35);
-  --shadow-panel: 0 2px 12px rgba(0, 0, 0, 0.25);
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-  /* Glass */
-  --glass-surface: rgba(14, 18, 26, 0.44);
-  --glass-surface-strong: rgba(10, 14, 21, 0.62);
-  --glass-surface-soft: rgba(20, 26, 36, 0.34);
-  --glass-border: rgba(176, 191, 220, 0.22);
-  --glass-border-strong: rgba(176, 191, 220, 0.3);
-  --glass-blur: 15px;
-  --glass-saturation: 132%;
+  /* Dark theme ("Late-Night Lab") */
+  --color-bg: #111317;
+  --color-surface: #191c22;
+  --color-surface-subtle: #20242d;
+  --color-code-bg: #15181e;
+  --color-code-header: #1d212a;
 
-  /* Scrollbar */
-  --scrollbar-size: 11px;
-  --scrollbar-track: rgba(10, 14, 20, 0.72);
-  --scrollbar-thumb: rgba(135, 183, 255, 0.42);
-  --scrollbar-thumb-hover: rgba(161, 199, 255, 0.66);
-  --scrollbar-thumb-active: rgba(161, 199, 255, 0.82);
+  --color-text: #eceae4;
+  --color-text-secondary: #a2a9b6;
+  --color-text-muted: #959dac;
+
+  --color-accent: #f3724c;
+  --color-accent-hover: #ff8a68;
+  --color-accent-ink: #111317;
+  --color-accent-soft: rgba(243, 114, 76, 0.14);
+
+  --color-border: #2b303b;
+  --color-border-strong: #6b7485;
+
+  --color-error: #f97066;
+  --color-error-soft: rgba(249, 112, 102, 0.12);
+  --color-success: #5bd695;
+  --color-success-soft: rgba(91, 214, 149, 0.12);
+
+  --shadow-lift: 0 10px 28px rgba(0, 0, 0, 0.36);
+  --shadow-header: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-drawer: -14px 0 40px rgba(0, 0, 0, 0.55);
+  --backdrop-scrim: rgba(6, 8, 12, 0.68);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
